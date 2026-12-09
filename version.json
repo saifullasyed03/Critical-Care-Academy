@@ -1,5 +1,5 @@
 {
-  "version": "22",
+  "version": "23",
   "released": "2026-12-09",
-  "description": "Retry temporary Gemini 503 errors automatically and keep Ask Academy question available for retry"
+  "description": "Beginner lesson analogies, explained abbreviations, worked examples, and return to exact reading spot"
 }
