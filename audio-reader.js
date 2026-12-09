@@ -94,7 +94,7 @@
   // Changed voice/rate take effect on the next chunk; restart to apply immediately.
   emit();
  }
- function subscribe(listener){listeners.add(listener);listener(getState());return ()=>listeners.delete(listener)}
+ function subscribe(listener){listeners.clear();listeners.add(listener);listener(getState());return ()=>listeners.delete(listener)}
  if(supported){
   synth.addEventListener?.('voiceschanged',emit);
   document.addEventListener('visibilitychange',()=>{
