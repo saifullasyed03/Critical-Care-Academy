@@ -1,5 +1,5 @@
 /* Critical Care Academy PWA: online-first navigation, offline fallback, versioned static assets. */
-const CACHE='cca-static-v21';
+const CACHE='cca-static-v22';
 const CORE=['./','./index.html','./app.css','./content.js','./pharmacology.js','./pharmacology-extra.js','./updates.js','./audio-reader.js','./version.json','./app.js','./config.js','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));
