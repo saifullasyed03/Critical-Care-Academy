@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const src=fs.readFileSync('app.js','utf8');
 const content=fs.readFileSync('content.js','utf8');
-const sandbox=new Function('window','CONFIG',content+'\n'+src.replace(/\ninit\(\);\s*$/,'')+\`
+const sandbox=new Function('window','CONFIG',content+'\n'+src.replace(/\ninit\(\);\s*$/,'')+`
  return {
   DEFAULT,home,notesView,studyToolsView,flashcardsView,roadmapView,visualAtlasView,
   analyticsView,simulatorContent,simValues,flashDeck,bank,getAllLessons,MODULES,
