@@ -458,3 +458,34 @@ html[data-theme="dark"] .recent-item {background:#122a37}
  .pathway-text strong {font-size:13px}
  .recent-panel .recent-links {grid-template-columns:1fr}
 }
+
+
+/* Daily ICU break — prominent near top with an on-demand refresh */
+.midnight-home > .daily-card {
+ margin:0;
+ padding:19px 23px;
+ border-radius:18px;
+ background:linear-gradient(110deg,var(--paper),var(--light));
+}
+.daily-heading {display:flex;align-items:center;justify-content:space-between;gap:16px}
+.daily-heading h2 {font-size:20px;margin:6px 0 0}
+.daily-controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.daily-refresh {border:1px solid var(--edge);background:var(--paper);color:var(--teal);padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;min-height:35px;font-size:12px;font-weight:750;white-space:nowrap}
+.daily-refresh:hover {border-color:var(--teal);filter:brightness(.98)}
+.midnight-home > .daily-card p {font-size:16px;margin:14px 0 8px}
+html[data-theme="dark"] .midnight-home > .daily-card {background:linear-gradient(110deg,#102d40,#123e47)}
+html[data-theme="dark"] .daily-refresh {background:#153947;color:#72ede3}
+@media(prefers-color-scheme:dark) {
+ html[data-theme="auto"] .midnight-home > .daily-card {background:linear-gradient(110deg,#102d40,#123e47)}
+ html[data-theme="auto"] .daily-refresh {background:#153947;color:#72ede3}
+}
+@media(max-width:700px){
+ .midnight-home > .daily-card {padding:16px}
+ .daily-heading {align-items:flex-start;gap:10px}
+ .daily-heading h2 {font-size:16px}
+ .daily-controls {gap:5px}
+ .daily-toggle button {padding:6px 8px}
+ .daily-refresh {padding:7px 9px;font-size:17px}
+ .daily-refresh span {display:none}
+ .midnight-home > .daily-card p {font-size:14px}
+}
