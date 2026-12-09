@@ -567,3 +567,21 @@ html[data-theme="dark"] .sim-metrics>div,html[data-theme="dark"] .flashcard {bac
  .roadmap-week .btn {font-size:11px;padding:7px}
  .flashcard p {font-size:16px}
 }
+
+
+/* v11 touch-friendly camera capture and visual atlas */
+.capture-label {cursor:pointer;display:inline-flex;align-items:center;gap:7px;min-height:36px}
+.material-upload .row {display:flex;align-items:center;flex-wrap:wrap;gap:11px;margin:7px 0}
+.visual-atlas {display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+.atlas-item {border:1px solid var(--edge);border-radius:16px;padding:18px;background:var(--paper)}
+.atlas-item h3 {margin:0 0 7px;font-size:18px}
+.atlas-item .diagram {margin:14px 0;max-width:100%;overflow:auto}
+.atlas-item .diagram svg {width:100%;height:auto}
+.atlas-item .btn {margin-top:7px}
+html[data-theme="dark"] .atlas-item {background:#102b3a}
+@media(prefers-color-scheme:dark){html[data-theme="auto"] .atlas-item {background:#102b3a}}
+@media(min-width:1100px){
+ .visual-atlas {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .atlas-item:first-child {grid-column:1/-1}
+}
+@media(max-width:600px){.atlas-item {padding:12px}}
