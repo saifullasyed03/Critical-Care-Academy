@@ -44,6 +44,7 @@ jobs:
           test -f version.json
           test -f sw.js
           node -e "const v=require('./version.json').version;const fs=require('fs');const h=fs.readFileSync('index.html','utf8');if(!h.includes('app.js?v='+v)||!h.includes('CCA_VERSION=\x27'+v+'\x27'))process.exit(1);console.log('Deploying Academy v'+v)"
+          node -e "const fs=require('fs'),h=fs.readFileSync('index.html','utf8'),a=fs.readFileSync('app.js','utf8'),v=String(require('./version.json').version);if(h.indexOf('window.CCA_VERSION=')>h.indexOf('src=\x22./app.js?v='+v+'\x22'))throw Error('Version must be initialized before app.js');if(!a.includes('window.CCA_VERSION||'))throw Error('Version badge must read release variable');if(/academy-version[^<]*>v[0-9]+</.test(a))throw Error('Hard-coded version badge detected');console.log('Version badge verified from release metadata')"
       - name: Prepare static site
         run: |
           mkdir -p _site
