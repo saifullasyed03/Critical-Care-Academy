@@ -2,7 +2,7 @@
 const {createClient}=window.supabase||{};
 const client=createClient?createClient(CONFIG.url,CONFIG.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 const DEFAULT=()=>({completed:[],attempts:[],custom:[],customQuestions:[],notes:{},favorites:[],reviewDates:{},current:null,updated:Date.now()});
-let aiDraft=null;let aiBusy=false;let userPrompt='';let lessonInclude='';let aiError='';let notebookMode='lesson';let conversation=[];let chatBusy=false;let chatError='';let dailyMode='fact';let appearance='auto';try{appearance=localStorage.getItem('cca-appearance')||'auto'}catch(e){}let recovering=false;let user=null,workspace=DEFAULT(),view='home',selectedModule='hemo',selectedLesson=0,quiz=null,quizChoice=null,caseIndex=0,caseChoice=null,filter='all',authMode='login',saveTimer=null,dirty=false;
+let aiDraft=null;let aiBusy=false;let userPrompt='';let lessonInclude='';let aiError='';let notebookMode='lesson';let conversation=[];let chatBusy=false;let chatError='';let dailyMode='fact';let dailyOffsets={fact:0,joke:0};let appearance='auto';try{appearance=localStorage.getItem('cca-appearance')||'auto'}catch(e){}let recovering=false;let user=null,workspace=DEFAULT(),view='home',selectedModule='hemo',selectedLesson=0,quiz=null,quizChoice=null,caseIndex=0,caseChoice=null,filter='all',authMode='login',saveTimer=null,dirty=false;
 const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const L=(id)=>MODULES.find(m=>m.id===id);const key=(mid,i)=>`${mid}:${i}`;
 const getAllLessons=m=>[...m.lessons,...workspace.custom.filter(x=>x.module===m.id).map(x=>({title:x.title,summary:x.summary||'',body:[['Study material',x.body]],diagram:x.diagram||null,pearl:x.generated?'AI-generated lesson: verify medical statements against current references.':'Personal study notes.',customId:x.id}))];
@@ -73,7 +73,14 @@ const DAILY_JOKES=[
  'The IV pump wanted a break. It had been going with the flow.'
 ];
 function getDailyIndex(){const d=new Date();const localMidnight=new Date(d.getFullYear(),d.getMonth(),d.getDate());const yearStart=new Date(d.getFullYear(),0,1);return Math.floor((localMidnight-yearStart)/86400000)}
-function dailyCard(){const n=getDailyIndex();return `<section class="daily-card panel"><div class="meta"><div><div class="eyebrow">YOUR DAILY ICU BREAK</div><h2>${dailyMode==='fact'?'🧠 Fact of the day':'☺ ICU joke of the day'}</h2></div><div class="daily-toggle" role="group" aria-label="Daily card type"><button data-daily="fact" class="${dailyMode==='fact'?'active':''}">Fact</button><button data-daily="joke" class="${dailyMode==='joke'?'active':''}">Joke</button></div></div><p>${esc(dailyMode==='fact'?DAILY_FACTS[n%DAILY_FACTS.length]:DAILY_JOKES[n%DAILY_JOKES.length])}</p><small class="muted">A fresh selection each day · facts are educational reminders, not clinical orders.</small></section>`}
+function dailyCard(){
+ const items=dailyMode==='fact'?DAILY_FACTS:DAILY_JOKES;
+ const n=(getDailyIndex()+(dailyOffsets[dailyMode]||0))%items.length;
+ return `<section class="daily-card panel" aria-label="Daily ICU fact or joke">
+ <div class="daily-heading"><div><div class="eyebrow">YOUR DAILY ICU BREAK</div><h2>${dailyMode==='fact'?'🧠 Fact of the day':'☺ ICU joke of the day'}</h2></div>
+ <div class="daily-controls"><div class="daily-toggle" role="group" aria-label="Daily card type"><button data-daily="fact" class="${dailyMode==='fact'?'active':''}">Fact</button><button data-daily="joke" class="${dailyMode==='joke'?'active':''}">Joke</button></div><button type="button" class="daily-refresh" id="dailyrefresh" aria-label="Show another ${dailyMode}" title="Show another ${dailyMode}">↻ <span>Another</span></button></div></div>
+ <p aria-live="polite">${esc(items[n])}</p><small class="muted">A new pick each day, or tap Another for a different one. Facts are for education, not clinical orders.</small></section>`;
+}
 function setAppearance(mode){appearance=['auto','light','dark'].includes(mode)?mode:'auto';document.documentElement.dataset.theme=appearance;try{localStorage.setItem('cca-appearance',appearance)}catch(e){}}
 function resolvedIsDark(){return appearance==='dark'||(appearance==='auto'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches)}
 function localId(){return 'cca-'+user?.id}function notify(message){let el=$('toast');el.textContent=message;el.classList.remove('hidden');clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.add('hidden'),3300)}
@@ -109,6 +116,7 @@ function home(){
    <div class="monitor-bottom"><div><small>FOCUS</small><b>Hemodynamics</b></div><span class="monitor-chip">SICU / CVICU</span></div>
   </div>
  </section>
+ ${dailyCard()}
  <section class="midnight-actions" aria-label="Quick actions">
   <button class="midnight-action action-ask" data-notebook-mode="chat"><span class="action-symbol">☏</span><span><b>Ask Academy</b><small>Questions, clarifications and clinical reasoning</small></span><span class="action-arrow">↗</span></button>
   <button class="midnight-action action-build" data-notebook-mode="lesson"><span class="action-symbol">✧</span><span><b>Build a Lesson</b><small>Illustrated lessons, deeper dives and quizzes</small></span><span class="action-arrow">↗</span></button>
@@ -129,7 +137,6 @@ function home(){
     <div class="recommended-feature"><div class="recommended-icon">${esc(r.icon)}</div><div><h3>${esc(r.title)}</h3><p>${esc(r.focus)}</p><small>${scores.length&&scores[0].correct/scores[0].total<.75?'Prioritized from missed questions':'Based on your curriculum progress'}</small></div></div>
     <button class="btn" id="recs">Continue studying →</button>
    </section>
-   ${dailyCard()}
    <section class="midnight-card-panel quick-practice"><div class="midnight-panel-title"><div><span class="eyebrow">BEDSIDE THINKING</span><h2>Practice & simulations</h2></div></div><p>Test your understanding with adaptive questions and clinical scenarios.</p><div class="quick-practice-actions"><button class="btn" data-view="practice">Start practice →</button><button class="btn secondary" id="casego">Clinical case →</button></div></section>
   </div>
  </div>
@@ -228,6 +235,7 @@ function settingsView(){
 function bindPage(){
  document.querySelectorAll('[data-notebook-mode]').forEach(b=>b.addEventListener('click',()=>{notebookMode=b.dataset.notebookMode;goto('notes')}));
  document.querySelectorAll('[data-daily]').forEach(b=>b.addEventListener('click',()=>{dailyMode=b.dataset.daily;render()}));
+ if($('dailyrefresh'))$('dailyrefresh').addEventListener('click',()=>{dailyOffsets[dailyMode]=(dailyOffsets[dailyMode]+1)%(dailyMode==='fact'?DAILY_FACTS.length:DAILY_JOKES.length);render()});
  document.querySelectorAll('[data-appearance]').forEach(b=>b.addEventListener('click',()=>{setAppearance(b.dataset.appearance);render()}));
  if($('profilelogout'))$('profilelogout').addEventListener('click',()=> $('logout')?.click());
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>goto(b.dataset.view)));document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;render()}));document.querySelectorAll('[data-module]').forEach(b=>b.addEventListener('click',()=>{selectedModule=b.dataset.module;selectedLesson=-1;goto('lesson')}));document.querySelectorAll('[data-lesson]').forEach(b=>b.addEventListener('click',()=>{selectedLesson=+b.dataset.lesson;goto('lesson')}));document.querySelectorAll('[data-practice]').forEach(b=>b.addEventListener('click',()=>startQuiz(b.dataset.practice)));document.querySelectorAll('[data-scope]').forEach(b=>b.addEventListener('click',()=>startQuiz(b.dataset.scope||null)));document.querySelectorAll('[data-retry]').forEach(b=>b.addEventListener('click',()=>{quiz={mid:null,index:normalizeQuestionId(b.dataset.retry)};goto('practice')}));document.querySelectorAll('[data-case]').forEach(b=>b.addEventListener('click',()=>{caseIndex=+b.dataset.case;caseChoice=null;render()}));document.querySelectorAll('[data-casechoice]').forEach(b=>b.addEventListener('click',()=>{if(caseChoice!==null)return;caseChoice=+b.dataset.casechoice;render()}));document.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>{if(quizChoice!==null)return;quizChoice=+b.dataset.choice;workspace.attempts.push({q:quiz.index,correct:quizChoice===getQuestion(quiz.index)[3],ts:Date.now()});mutate();render()}));document.querySelectorAll('[data-customopen]').forEach(b=>b.addEventListener('click',()=>{const x=workspace.custom.find(x=>x.id===b.dataset.customopen);if(x){selectedModule=x.module;selectedLesson=L(x.module).lessons.length+workspace.custom.filter(y=>y.module===x.module).findIndex(y=>y.id===x.id);goto('lesson')}}));document.querySelectorAll('[data-deletecustom]').forEach(b=>b.addEventListener('click',()=>{if(!confirm('Delete this lesson and its linked practice questions?'))return;const id=b.dataset.deletecustom;workspace.custom=workspace.custom.filter(x=>x.id!==id);workspace.customQuestions=(workspace.customQuestions||[]).filter(q=>q.sourceLessonId!==id);mutate();render();notify('Lesson and associated questions removed')}));
