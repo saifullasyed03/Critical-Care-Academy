@@ -21,4 +21,5 @@
 <path d="M78 291h98l22-22 18 35 31-95 34 159 32-94 16 17h105" fill="none" stroke="#00d8ff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" opacity=".65" filter="url(#glow)"/>
 <path d="M78 291h98l22-22 18 35 31-95 34 159 32-94 16 17h105" fill="none" stroke="#e8ffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M78 291h98l22-22 18 35 31-95 34 159 32-94 16 17h105" fill="none" stroke="#4af7ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- iOS-safe icon artwork, centered with 33px margins -->
 </svg>
