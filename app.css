@@ -725,3 +725,51 @@ html[data-theme="dark"] .sim-explain {background:#0c2230}
  .mobilebar button {flex:1;min-width:0;padding:5px 2px;font-size:9px;gap:4px}
  .mobilebar button b {font-size:18px}
 }
+
+
+/* v15: Six-tab bottom navigation — one fixed row on iPhone */
+@media(max-width:700px) {
+  .mobilebar {
+    display:grid;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    grid-template-rows:minmax(0,1fr);
+    flex-wrap:nowrap;
+    align-items:stretch;
+    justify-content:stretch;
+    height:calc(65px + env(safe-area-inset-bottom));
+    min-height:calc(65px + env(safe-area-inset-bottom));
+    box-sizing:border-box;
+    padding:5px 4px env(safe-area-inset-bottom);
+    overflow:hidden;
+    width:100%;
+  }
+  .mobilebar > button {
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    min-width:0;
+    width:100%;
+    max-width:100%;
+    min-height:0;
+    height:100%;
+    padding:4px 0;
+    margin:0;
+    flex:none;
+    font-size:clamp(8px,2.3vw,10px);
+    line-height:1.15;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:clip;
+  }
+  .mobilebar > button b {
+    font-size:clamp(17px,5vw,21px);
+    line-height:1;
+    height:23px;
+    min-height:23px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+  }
+  .content {padding-bottom:calc(102px + env(safe-area-inset-bottom))}
+}
