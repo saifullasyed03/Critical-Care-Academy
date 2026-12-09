@@ -17,8 +17,9 @@ assert.ok(a.home().includes('midnight-home'));
 assert.ok(a.notesView().includes('studyfile'),'Note import visible');
 assert.ok(a.notesView().includes('studycamera'),'Camera capture visible');
 assert.ok(a.home().includes('daily-card'));
-assert.ok(a.flashDeck().length>=20);
-assert.ok(a.previewTab('cards').includes('Smart flashcards'));
+assert.ok(a.flashDeck().length>=100, 'Expanded deck contains at least 100 cards');
+assert.ok(a.previewTab('cards').includes('Adaptive flashcards'));
+assert.ok(a.previewTab('cards').includes('flashanswerform'),'Active recall answer box');
 assert.ok(a.previewTab('roadmap').includes('WEEK 13'));
 assert.ok(a.previewTab('visuals').includes('ICU visual atlas'));
 assert.ok(a.previewTab('analytics').includes('Concept-level'));
@@ -30,8 +31,9 @@ for(const [type,phrase] of [
  ['shock','Mixed shock']
 ])assert.ok(a.previewSim(type).includes(phrase),'Simulator '+type+' renders');
 
+assert.ok(a.previewSim('drugs').includes('Choose a vasoactive medication'),'Drug simulator renders');
 const before=a.previewSim('hemo');
 a.simValues.sv=110;
 const after=a.previewSim('hemo');
 assert.notEqual(before,after,'Hemodynamic output responds to input');
-console.log('Academy smoke checks passed: dashboard, notebook, camera, quizzes, flashcards, visual atlas, roadmap, analytics, all eight simulators, including acid-base, oxygen, fluid, renal and shock.');
+console.log('Academy smoke checks passed: dashboard, notebook, camera, quizzes, flashcards, visual atlas, roadmap, analytics, all nine simulators including 7-drug vasoactive lab and expanded adaptive flashcards.');
