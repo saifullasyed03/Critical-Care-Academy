@@ -132,3 +132,21 @@
   .learning-figure { padding:13px; }
   .generated-lesson { min-height:320px; }
 }
+
+
+/* Notebook draft controls and iterative revisions */
+.revision-panel { margin:20px 0; background:#f4faf9; border:1px solid #b8dfd7; box-shadow:none; }
+.revision-panel h3 { margin:0 0 8px; font-size:18px; }
+.revision-panel form { display:grid; gap:10px; }
+.revision-panel form label { font-weight:700; font-size:13px; }
+.revision-panel textarea { min-height:100px; }
+.revision-panel .btn { justify-self:start; }
+.ai-panel .row { align-items:center; gap:10px; margin:14px 0; }
+.ai-panel .meta { gap:10px; }
+.ai-panel #aidiscard { margin-left:auto; }
+@media(max-width:700px) {
+ .revision-panel { padding:15px; }
+ .revision-panel .btn { width:100%; }
+ .ai-panel .row .btn { width:100%; }
+ .ai-panel #aidiscard { width:auto; max-width:165px; }
+}
