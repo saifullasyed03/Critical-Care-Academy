@@ -2,7 +2,7 @@
 const {createClient}=window.supabase||{};
 const client=createClient?createClient(CONFIG.url,CONFIG.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 const DEFAULT=()=>({completed:[],attempts:[],custom:[],customQuestions:[],notes:{},favorites:[],reviewDates:{},current:null,updated:Date.now()});
-let aiDraft=null;let aiBusy=false;let userPrompt='';let notebookMode='lesson';let conversation=[];let chatBusy=false;let chatError='';let recovering=false;let user=null,workspace=DEFAULT(),view='home',selectedModule='hemo',selectedLesson=0,quiz=null,quizChoice=null,caseIndex=0,caseChoice=null,filter='all',authMode='login',saveTimer=null,dirty=false;
+let aiDraft=null;let aiBusy=false;let userPrompt='';let lessonInclude='';let aiError='';let notebookMode='lesson';let conversation=[];let chatBusy=false;let chatError='';let recovering=false;let user=null,workspace=DEFAULT(),view='home',selectedModule='hemo',selectedLesson=0,quiz=null,quizChoice=null,caseIndex=0,caseChoice=null,filter='all',authMode='login',saveTimer=null,dirty=false;
 const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const L=(id)=>MODULES.find(m=>m.id===id);const key=(mid,i)=>`${mid}:${i}`;
 const getAllLessons=m=>[...m.lessons,...workspace.custom.filter(x=>x.module===m.id).map(x=>({title:x.title,summary:x.summary||'',body:[['Study material',x.body]],diagram:x.diagram||null,pearl:x.generated?'AI-generated lesson: verify medical statements against current references.':'Personal study notes.',customId:x.id}))];
@@ -96,20 +96,20 @@ ${notebookMode==='chat'?`
  <form id="aiform">
   <div class="formrow"><label for="aiprompt">What do you want to learn?</label><textarea class="field fieldarea" id="aiprompt" maxlength="1200" minlength="5" required placeholder="Describe the concept you want to master…">${esc(userPrompt)}</textarea></div>
   <div class="formrow"><label for="aimodule">Module</label><select class="field" id="aimodule">${MODULES.map(m=>`<option value="${m.id}" ${aiDraft?.module===m.id?'selected':''}>${esc(m.title)}</option>`).join('')}</select></div>
-  <div class="formrow"><label for="aistyle">Depth</label><select class="field" id="aistyle"><option value="comprehensive">Comprehensive — mechanism and clinical reasoning</option><option value="beginner">Build from basics</option><option value="advanced">Advanced / critical care</option></select></div>
+  <div class="formrow"><label for="aiinclude">Specific topics to include (optional)</label><textarea class="field fieldarea" id="aiinclude" maxlength="1400" rows="3" placeholder="E.g., CVP waves, effects of PEEP, and cardiogenic shock examples…">${esc(lessonInclude)}</textarea></div><div class="notice">Every lesson builds from beginner foundations to advanced ICU reasoning.</div>
   <button class="btn" id="aigenerate" type="submit" ${aiBusy?'disabled':''}>${aiBusy?'Generating…':'✦ Generate lesson + quiz + illustration'}</button>
   <div class="tiny muted" id="aistatus" aria-live="polite" style="margin-top:12px">${aiBusy?'Generating study materials…':'Generated content is a draft for you to review before saving.'}</div>
  </form>
  ${aiDraft?`
- <div class="hr"></div><div class="qlabel">REVIEW GENERATED LESSON</div>
+ <div class="hr"></div><div class="meta"><div class="qlabel">UNSAVED DRAFT</div><button class="btn sm ghost" id="aidiscard" type="button" ${aiBusy?"disabled":""}>Discard draft</button></div>
  <div class="formrow"><label for="aititle">Title</label><input class="field" id="aititle" maxlength="130" value="${esc(aiDraft.title)}"/></div>
  <div class="formrow"><label for="aisummary">Summary</label><input class="field" id="aisummary" maxlength="250" value="${esc(aiDraft.summary)}"/></div>
  ${renderLearningDiagram(aiDraft.diagram)}
  <div class="formrow"><label for="aibody">Full lesson — editable</label><textarea class="field fieldarea generated-lesson" id="aibody" maxlength="30000">${esc(aiDraft.body)}</textarea></div>
- <div class="section"><h2>Practice questions (${questionCount})</h2><span class="tag">Added to adaptive practice on save</span></div>
+ <div class="panel revision-panel"><h3>Refine this lesson</h3><p class="muted tiny">Tell Academy what to change. It will update your unsaved draft.</p><form id="aireviseform"><label for="airevision">What should I add or change?</label><textarea class="field fieldarea" id="airevision" maxlength="1400" minlength="5" required rows="3" placeholder="Add more pressure waveform examples, explain from first principles, include a worked scenario…"></textarea><button class="btn secondary" id="airevise" type="submit" ${aiBusy?"disabled":""}>✦ Revise draft</button></form></div><div class="section"><h2>Practice questions (${questionCount})</h2><span class="tag">Adaptive review after saving</span></div>
  ${questionCount?aiDraft.questions.map((q,i)=>`<div class="generated-question"><b>${i+1}. ${esc(q.question)}</b><div class="tiny">${q.options.map((opt,j)=>`<div class="${j===q.correctIndex?'right-choice':''}">${'ABCD'[j]}. ${esc(opt)} ${j===q.correctIndex?'✓':''}</div>`).join('')}</div><p class="tiny muted">${esc(q.rationale)}</p></div>`).join(''):'<p class="muted">No valid quiz questions were returned this time. Try regenerating the lesson.</p>'}
  <p class="tiny muted">These are AI-created schematic illustrations and questions, not verified anatomical imagery or medical examination items. Verify before clinical use.</p>
- <button class="btn" type="button" id="aisave" ${!questionCount?'disabled':''}>Save lesson + ${questionCount} questions →</button>
+ <div class="row"><button class="btn secondary" type="button" id="aimore" ${aiBusy?"disabled":""}>+ Generate 10 more questions</button></div><div class="row"><button class="btn" type="button" id="aisave" ${!questionCount||aiBusy?"disabled":""}>Save lesson + ${questionCount} questions →</button><button class="btn ghost" type="button" id="aidiscardbottom" ${aiBusy?"disabled":""}>Do not save · Discard</button></div>
  `:''}
 </div>
 `}
@@ -123,6 +123,7 @@ function settingsView(){return `<div class="layout-full"><div class="panel"><h2>
 function bindPage(){document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>goto(b.dataset.view)));document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;render()}));document.querySelectorAll('[data-module]').forEach(b=>b.addEventListener('click',()=>{selectedModule=b.dataset.module;selectedLesson=-1;goto('lesson')}));document.querySelectorAll('[data-lesson]').forEach(b=>b.addEventListener('click',()=>{selectedLesson=+b.dataset.lesson;goto('lesson')}));document.querySelectorAll('[data-practice]').forEach(b=>b.addEventListener('click',()=>startQuiz(b.dataset.practice)));document.querySelectorAll('[data-scope]').forEach(b=>b.addEventListener('click',()=>startQuiz(b.dataset.scope||null)));document.querySelectorAll('[data-retry]').forEach(b=>b.addEventListener('click',()=>{quiz={mid:null,index:normalizeQuestionId(b.dataset.retry)};goto('practice')}));document.querySelectorAll('[data-case]').forEach(b=>b.addEventListener('click',()=>{caseIndex=+b.dataset.case;caseChoice=null;render()}));document.querySelectorAll('[data-casechoice]').forEach(b=>b.addEventListener('click',()=>{if(caseChoice!==null)return;caseChoice=+b.dataset.casechoice;render()}));document.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>{if(quizChoice!==null)return;quizChoice=+b.dataset.choice;workspace.attempts.push({q:quiz.index,correct:quizChoice===getQuestion(quiz.index)[3],ts:Date.now()});mutate();render()}));document.querySelectorAll('[data-customopen]').forEach(b=>b.addEventListener('click',()=>{const x=workspace.custom.find(x=>x.id===b.dataset.customopen);if(x){selectedModule=x.module;selectedLesson=L(x.module).lessons.length+workspace.custom.filter(y=>y.module===x.module).findIndex(y=>y.id===x.id);goto('lesson')}}));document.querySelectorAll('[data-deletecustom]').forEach(b=>b.addEventListener('click',()=>{if(!confirm('Delete this lesson and its linked practice questions?'))return;const id=b.dataset.deletecustom;workspace.custom=workspace.custom.filter(x=>x.id!==id);workspace.customQuestions=(workspace.customQuestions||[]).filter(q=>q.sourceLessonId!==id);mutate();render();notify('Lesson and associated questions removed')}));
 document.querySelectorAll('[data-nbmode]').forEach(b=>b.addEventListener('click',()=>{notebookMode=b.dataset.nbmode;chatError='';render()}));
 if($('aiprompt'))$('aiprompt').addEventListener('input',e=>{userPrompt=e.target.value});
+if($('aiinclude'))$('aiinclude').addEventListener('input',e=>{lessonInclude=e.target.value});
 if($('chatform'))$('chatform').addEventListener('submit',async e=>{
  e.preventDefault();if(chatBusy)return;
  const input=$('chatinput'),prompt=input.value.trim();
@@ -140,14 +141,14 @@ if($('chatform'))$('chatform').addEventListener('submit',async e=>{
 on('chatclear',()=>{conversation=[];chatError='';render()});
 if($('aiform'))$('aiform').addEventListener('submit',async e=>{
  e.preventDefault();if(aiBusy)return;
- const prompt=$('aiprompt').value.trim(),module=$('aimodule').value,style=$('aistyle').value;
+ const prompt=$('aiprompt').value.trim(),module=$('aimodule').value,include=$('aiinclude').value.trim();
  if(prompt.length<5)return;
- userPrompt=prompt;aiBusy=true;aiDraft=null;
+ userPrompt=prompt;lessonInclude=include;aiBusy=true;aiDraft=null;aiError='';
  const btn=$('aigenerate'),status=$('aistatus');
  btn.disabled=true;btn.textContent='Generating lesson and quiz…';
  status.textContent='Building explanations, concept illustration and practice questions…';
  try{
-  const {data,error}=await client.functions.invoke('generate-lesson',{body:{mode:'lesson',topic:prompt,module:L(module)?.title||'',style}});
+  const {data,error}=await client.functions.invoke('generate-lesson',{body:{mode:'lesson',topic:prompt,module:L(module)?.title||'',include}});
   if(error){let message=error.message||'Generation failed.';try{const detail=await error.context?.json?.();if(detail?.error)message=detail.error}catch{}throw Error(message)}
   if(!data?.lesson?.body)throw Error(data?.error||'AI returned no complete lesson.');
   aiDraft={...data.lesson,module};aiBusy=false;render();$('aipreview')?.scrollIntoView({behavior:'smooth',block:'start'});
@@ -163,7 +164,7 @@ on('aisave',()=>{
  workspace.custom.push({id,module,title,summary,body,diagram:aiDraft.diagram||null,generated:true});
  workspace.customQuestions=workspace.customQuestions||[];
  valid.forEach((q,i)=>workspace.customQuestions.push({id:'ai-'+id+'-'+i,sourceLessonId:id,module,question:q.question,options:q.options,correctIndex:q.correctIndex,rationale:q.rationale}));
- mutate();aiDraft=null;userPrompt='';render();notify('Lesson and '+valid.length+' questions saved ✓');
+ mutate();aiDraft=null;userPrompt='';lessonInclude='';aiError='';render();notify('Lesson and '+valid.length+' questions saved ✓');
 });
 function on(id,fn){if($(id))$(id).addEventListener('click',fn)}
 on('resume',()=>{selectedModule=recommended().id;selectedLesson=0;goto('lesson')});on('recs',()=>{selectedModule=recommended().id;selectedLesson=0;goto('lesson')});on('casego',()=>goto('cases'));on('moduleback',()=>{selectedLesson=-1;render()});on('prevlesson',()=>{selectedLesson--;render();scrollTo(0,0)});on('nextlesson',()=>{selectedLesson++;render();scrollTo(0,0)});on('completelesson',()=>{const k=key(selectedModule,selectedLesson);if(!workspace.completed.includes(k)){workspace.completed.push(k);mutate();notify('Lesson completed ✓')}render()});on('savenotes',()=>{workspace.notes[key(selectedModule,selectedLesson)]=$('lessonnotes').value;mutate();notify('Notes saved')});on('nextquestion',()=>{quiz.index=pickQuestion(quiz.mid);quizChoice=null;render()});on('studythis',()=>{selectedModule=getQuestion(quiz.index)[0];selectedLesson=0;goto('lesson')});on('nextcase',()=>{caseIndex=(caseIndex+1)%CASES.length;caseChoice=null;render()});on('changepassword',async()=>{const p=$('newpassword').value;if(p.length<8){notify('Choose at least 8 characters');return}const {error}=await client.auth.updateUser({password:p});if(error)notify(error.message);else{recovering=false;notify('Password updated successfully')}});on('export',()=>{const blob=new Blob([JSON.stringify({version:1,data:workspace},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='critical-care-academy-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});on('importbtn',()=>$('importfile').click());if($('importfile'))$('importfile').addEventListener('change',async e=>{try{const obj=JSON.parse(await e.target.files[0].text());if(!obj?.data||!Array.isArray(obj.data.completed)||!Array.isArray(obj.data.attempts)||!Array.isArray(obj.data.custom))throw Error('Invalid backup file');if(!confirm('Replace your current workspace with the imported backup?'))return;workspace={...DEFAULT(),...obj.data,updated:Date.now()};mutate();goto('home');notify('Backup imported')}catch(err){notify('Import failed: '+err.message)}});
