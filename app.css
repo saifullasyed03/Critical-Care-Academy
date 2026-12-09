@@ -585,3 +585,55 @@ html[data-theme="dark"] .atlas-item {background:#102b3a}
  .atlas-item:first-child {grid-column:1/-1}
 }
 @media(max-width:600px){.atlas-item {padding:12px}}
+
+
+/* Adaptive open-response cards, drug lab and deeper explanations */
+.flash-filters {display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0}
+.flash-filters label {font-size:12px;font-weight:800;color:var(--ink)}
+.flash-filters select {width:min(100%,310px);flex:1 1 190px}
+.flash-filters .tiny {margin-left:auto}
+.flash-active {min-height:155px;margin:13px 0;border-color:var(--edge)}
+.flash-active p {font-size:17px}
+.flash-answer-form {display:grid;gap:10px;margin:14px 0}
+.flash-answer-form label {font-size:14px;font-weight:700}
+.flash-answer-form textarea {min-height:112px}
+.flash-answer-form .row,.flash-result+.row {flex-wrap:wrap;gap:10px}
+.flash-result {border:1px solid var(--edge);border-radius:15px;background:var(--light);padding:18px;margin:14px 0;line-height:1.65}
+.flash-result p {margin:9px 0;white-space:pre-wrap}
+.flash-result h3 {margin:16px 0 6px;font-size:16px}
+.flash-result.is-correct {border-color:#39a787}
+.flash-result.needs-work {border-color:#cc9c48}
+.flash-result .meta {gap:9px}
+.drug-sim {margin-top:12px}
+.drug-sim .sim-layout {margin-top:0}
+.drug-sim .formrow {display:grid;gap:6px;margin:14px 0}
+.drug-vitals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:15px 0}
+.drug-vitals>div {border:1px solid var(--edge);border-radius:12px;padding:12px;background:var(--light);display:grid;gap:5px}
+.drug-vitals small {color:var(--muted);font-size:11px}
+.drug-vitals strong {color:var(--ink);font-size:22px;font-variant-numeric:tabular-nums}
+.drug-vitals a {color:var(--teal)}
+.drug-sim .callout {margin:14px 0}
+.drug-sim .callout.warn {border-color:var(--edge)}
+.sim-explain {border:1px solid var(--edge);border-radius:17px;background:var(--paper);padding:22px;margin:18px 0 0}
+.sim-explain h3 {margin:7px 0 18px;font-size:22px}
+.sim-explain-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.sim-explain-grid>div {border:1px solid var(--edge);border-radius:13px;padding:15px;background:var(--light)}
+.sim-explain-grid h4 {margin:0 0 9px;font-size:14px}
+.sim-explain-grid p {margin:0;color:var(--ink);font-size:12px;line-height:1.7}
+html[data-theme="dark"] .flash-result,html[data-theme="dark"] .drug-vitals>div,html[data-theme="dark"] .sim-explain-grid>div {background:#153642}
+html[data-theme="dark"] .sim-explain {background:#0c2230}
+@media(prefers-color-scheme:dark) {
+ html[data-theme="auto"] .flash-result,html[data-theme="auto"] .drug-vitals>div,html[data-theme="auto"] .sim-explain-grid>div {background:#153642}
+ html[data-theme="auto"] .sim-explain {background:#0c2230}
+}
+@media(max-width:820px) {.sim-explain-grid {grid-template-columns:1fr}}
+@media(max-width:600px) {
+ .flash-result {padding:13px}
+ .flash-active p {font-size:15px}
+ .drug-vitals>div {padding:9px}
+ .drug-vitals strong {font-size:16px}
+ .sim-explain {padding:15px}
+ .sim-explain h3 {font-size:19px}
+ .sim-explain-grid>div {padding:12px}
+ .flash-answer-form .row .btn {flex:1 1 150px}
+}
