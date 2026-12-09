@@ -7,6 +7,9 @@ on:
       - 'app.css'
       - 'content.js'
       - 'index.html'
+      - 'audio-reader.js'
+      - 'pharmacology.js'
+      - 'pharmacology-extra.js'
       - 'tests/**'
       - '.github/workflows/academy-tests.yml'
   workflow_dispatch:
@@ -25,5 +28,11 @@ jobs:
           node --check app.js
           node --check content.js
           node --check tests/smoke.cjs
-      - name: Render and interaction smoke tests
+          node --check tests/navigation.cjs
+          node --check audio-reader.js
+      - name: Install browser-DOM test dependency
+        run: npm install --no-save --no-package-lock jsdom@26.1.0
+      - name: Render and static smoke tests
         run: node tests/smoke.cjs
+      - name: Signed-in click-through and event-binding tests
+        run: node tests/navigation.cjs
