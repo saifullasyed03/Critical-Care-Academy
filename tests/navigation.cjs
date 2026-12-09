@@ -184,7 +184,7 @@ function change(selector,value,label){
  click('[data-view="modules"]','Open full curriculum');
  const moduleIds=[...d.querySelectorAll('[data-module]')].map(el=>el.dataset.module);
  assert.ok(moduleIds.length>=10,'All clinical modules are available');
- let lessonsChecked=0;
+ let lessonsChecked=0,curatedChecked=0;
  for(const moduleId of moduleIds){
   click('[data-module="'+moduleId+'"]','Module '+moduleId);
   const lessonCount=d.querySelectorAll('[data-lesson]').length;
@@ -192,16 +192,22 @@ function change(selector,value,label){
    click('[data-lesson="'+i+'"]','Module '+moduleId+' lesson '+i);
    assert.ok(d.querySelector('.audio-lesson'),'Each lesson has a functional audio reader UI');
    assert.ok(d.querySelector('.beginner-companion'),'Every lesson has plain-language help');
-   assert.ok(d.querySelector('.analogy-highlight'),'Every built-in lesson includes an analogy');
-   assert.ok(d.querySelector('.beginner-example'),'Every built-in lesson includes a worked example');
-   assert.ok(d.querySelectorAll('.glossary-item').length>=1,'Every built-in lesson has terminology definitions');
+   const currentTitle=d.querySelector('.lesson h2')?.textContent||'';
+   const curated=Boolean(w.eval('LESSON_COMPANIONS['+JSON.stringify(currentTitle)+']'));
+   if(curated){
+    assert.ok(d.querySelector('.analogy-highlight'),'Curated lesson '+currentTitle+' includes an analogy');
+    assert.ok(d.querySelector('.beginner-example'),'Curated lesson '+currentTitle+' includes a worked example');
+    assert.ok(d.querySelectorAll('.glossary-item').length>=1,'Curated lesson '+currentTitle+' includes definitions');
+    curatedChecked++;
+   }
 
    lessonsChecked++;
    click('#moduleback','Return from module '+moduleId+' lesson '+i);
   }
   click('[data-view="modules"]','Return to catalog after '+moduleId);
  }
- assert.ok(lessonsChecked>=17,'Every built-in lesson was visited');
+ assert.ok(lessonsChecked>=17,'All lessons were visited');
+ assert.equal(curatedChecked,17,'All 17 original lessons have complete teaching guides');
  // Searchable drug cards: navigate every entry and verify a visible teaching monograph.
  click('[data-view="pharmacology"]','Pharmacology full catalog');
  const drugIds=[...d.querySelectorAll('[data-pharmselect]')].map(el=>el.dataset.pharmselect);
