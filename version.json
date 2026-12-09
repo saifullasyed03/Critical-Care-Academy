@@ -1,5 +1,5 @@
 {
-  "version": "23",
+  "version": "24",
   "released": "2026-12-09",
-  "description": "Beginner lesson analogies, explained abbreviations, worked examples, and return to exact reading spot"
+  "description": "Fix version badge mismatch and initialize version before app startup"
 }
