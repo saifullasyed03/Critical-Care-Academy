@@ -173,24 +173,27 @@ function lessonNarrationParts(lesson){
 }
 function lessonAudioPanel(module,lesson){
  const reader=window.AudioLessonReader;
- if(!reader?.supported)return `<section class="panel audio-lesson"><h3>🔊 Audio reader</h3><p class="tiny muted">Audio narration requires a browser with speech synthesis. Try an updated Safari or Chrome browser.</p></section>`;
- const readerId=module.id+':'+selectedLesson;
- const state=reader.getState(),current=state.id===readerId;
- const available=reader.voices();
- const choices=available.map(v=>`<option value="${esc(v.voiceURI)}" ${state.voice===v.voiceURI?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
- const status=!current?'Ready to read this lesson':state.paused?'Paused':state.playing?'Reading lesson aloud':state.total&&state.current===state.total?'Finished reading':'Ready to read';
- return `<section class="panel audio-lesson" aria-label="Lesson audio reader"><div class="meta"><div><div class="eyebrow">LISTEN & LEARN</div><h3>🔊 Audio lesson reader</h3></div><span class="tag">On-device voice</span></div>
- <p class="muted tiny">Listen to the full lesson, including explanations, clinical pearls and misconceptions. The reader speaks the lesson you see on this page.</p>
- <div class="audio-actions">
- <button type="button" class="btn" id="audio-play">${current&&state.playing&&!state.paused?'Playing…':current&&state.paused?'▶ Resume':'▶ Listen to lesson'}</button>
- <button type="button" class="btn secondary" id="audio-pause" ${!current||!state.playing||state.paused?'disabled':''}>Ⅱ Pause</button>
- <button type="button" class="btn secondary" id="audio-restart" ${!current?'disabled':''}>↺ Restart</button>
- <button type="button" class="btn secondary" id="audio-stop" ${!current?'disabled':''}>■ Stop</button>
- </div>
- <div class="audio-settings"><label for="audio-rate">Reading speed<select id="audio-rate" class="field">${[0.75,0.9,1,1.15,1.3,1.5].map(rate=>`<option value="${rate}" ${state.rate===rate?'selected':''}>${rate}×</option>`).join('')}</select></label>
- <label for="audio-voice">Voice<select id="audio-voice" class="field"><option value="">Device default</option>${choices}</select></label></div>
- <div class="audio-progress"><div class="meta"><span class="tiny muted" id="audio-status" aria-live="polite">${esc(status)}</span><span class="tiny muted" id="audio-percent">${current?state.percent:0}%</span></div><div class="meter" role="progressbar" aria-label="Lesson narration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${current?state.percent:0}" id="audio-meter"><div class="fill" id="audio-meter-fill" style="width:${current?state.percent:0}%"></div></div></div>
- <div id="audio-error" class="tiny muted" role="status">${esc(state.error||'')}</div><p class="tiny muted">Voices and playback depend on your device. On iPhone, screen locking or leaving the app may interrupt speech; keep the lesson open while listening.</p></section>`;
+ if(!reader)return `<section class="panel audio-lesson"><h3>Audio reader unavailable</h3><p class="tiny muted">Refresh to load the lesson narration feature.</p></section>`;
+ const id=module.id+':'+selectedLesson,state=reader.getState(),current=state.id===id;
+ const natural=state.mode==='natural';
+ const voiceOptions=(natural?reader.aiVoices().map(([name,label])=>({value:name,label})):reader.voices().map(v=>({value:v.voiceURI,label:v.name+' ('+v.lang+')'})));
+ const selectedVoice=natural?state.voice:state.deviceVoice;
+ const choices=voiceOptions.map(v=>`<option value="${esc(v.value)}" ${selectedVoice===v.value?'selected':''}>${esc(v.label)}</option>`).join('');
+ const status=!current?'Ready for narration':state.loading?'Generating natural audio…':state.paused?'Paused':state.playing?'Reading aloud':state.ready?'Ready to play audio':state.current>=state.total&&state.total?'Finished':'Ready to read';
+ return `<section class="panel audio-lesson" aria-label="Lesson narration"><div class="meta"><div><div class="eyebrow">LISTEN & LEARN</div><h3>🎧 Natural audio lessons</h3></div><span class="tag">${natural?'AI narrator':'Device voice'}</span></div>
+ <p class="muted tiny">Listen to this lesson as an audiobook. Natural AI voices use expressive narration and are generated in short segments; device voice is available for offline use.</p>
+ <div class="audio-settings">
+ <label for="audio-mode">Narration quality<select id="audio-mode" class="field"><option value="natural" ${natural?'selected':''}>Natural AI narrator · recommended</option><option value="device" ${!natural?'selected':''}>Device voice · offline fallback</option></select></label>
+ <label for="audio-voice">Voice<select id="audio-voice" class="field">${!natural?'<option value="">Default device voice</option>':''}${choices}</select></label>
+ <label for="audio-rate">Playback speed<select id="audio-rate" class="field">${[0.75,0.9,1,1.15,1.3,1.5].map(rate=>`<option value="${rate}" ${state.rate===rate?'selected':''}>${rate}×</option>`).join('')}</select></label></div>
+ <div class="audio-actions"><button class="btn" type="button" id="audio-play" ${current&&state.playing&&!state.paused?'disabled':''}>${state.loading?'Preparing…':current&&(state.paused||state.ready&&!state.playing)?'▶ Continue':'▶ Listen to lesson'}</button>
+ <button class="btn secondary" id="audio-pause" ${!current||!state.playing||state.paused?'disabled':''}>Ⅱ Pause</button>
+ <button class="btn secondary" id="audio-restart" ${!current?'disabled':''}>↺ Restart</button>
+ <button class="btn secondary" id="audio-stop" ${!current?'disabled':''}>■ Stop</button></div>
+ <div class="audio-progress"><div class="meta"><span class="tiny muted" id="audio-status" aria-live="polite">${esc(status)}</span><span class="tiny muted" id="audio-percent">${current?state.percent:0}%</span></div>
+ <div class="meter" role="progressbar" aria-label="Narration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${current?state.percent:0}" id="audio-meter"><div class="fill" id="audio-meter-fill" style="width:${current?state.percent:0}%"></div></div></div>
+ <div id="audio-error" class="tiny muted" role="status">${esc(state.error||'')}</div>
+ <p class="tiny muted">Natural AI narration uses your Academy's Gemini integration and may incur usage charges or hit quota limits. Audio is generated from lesson text, not patient records. iOS playback and background behavior depend on Safari.</p></section>`;
 }
 function lessonView(){const m=L(selectedModule),list=getAllLessons(m);if(selectedLesson<0)return moduleOverview(m);const l=list[selectedLesson]||list[0];return `<div class="lesson"><button class="iconlink" id="moduleback">← ${esc(m.title)}</button><div class="section"><div><div class="eyebrow">MODULE ${MODULES.indexOf(m)+1} · LESSON ${selectedLesson+1} OF ${list.length}</div><h2 style="font-size:29px;margin:5px 0">${esc(l.title)}</h2></div><span class="tag">${workspace.completed.includes(key(m.id,selectedLesson))?'✓ Completed':'In progress'}</span></div><p class="muted">${esc(l.summary)}</p>${lessonAudioPanel(m,l)}${l.diagram?renderLearningDiagram(l.diagram):selectedLesson===0?diagram(m.id):''}${l.body.map(([h,p])=>l.customId&&h==='Study material'?formatLessonBody(p):`<h3 class="subhead">${esc(h)}</h3><p>${esc(p)}</p>`).join('')}${l.pearl?`<div class="callout"><b>💡 Clinical pearl</b><div>${esc(l.pearl)}</div></div>`:''}${l.trap?`<div class="callout warn"><b>⚠ Common misconception</b><div>${esc(l.trap)}</div></div>`:''}<div class="panel"><div class="meta"><b>Personal study notes</b><small class="muted">Saved to your workspace</small></div><textarea class="field fieldarea" id="lessonnotes" placeholder="What did your instructor emphasize? What do you want to revisit?" style="margin-top:10px">${esc(workspace.notes[key(m.id,selectedLesson)]||'')}</textarea><button id="savenotes" class="btn secondary sm" style="margin-top:9px">Save notes</button></div><div class="lessonnav"><button class="btn secondary" id="prevlesson" ${selectedLesson===0?'disabled':''}>← Previous</button><button class="btn" id="completelesson">${workspace.completed.includes(key(m.id,selectedLesson))?'Completed ✓':'Mark complete ✓'}</button><button class="btn secondary" id="nextlesson" ${selectedLesson===list.length-1?'disabled':''}>Next →</button></div><p class="quiet">Education only, not a substitute for current guidelines, preceptor instruction, or institutional policy.</p></div>`}
 function pickQuestion(moduleId){const pool=bank().filter(x=>!moduleId||x.q[0]===moduleId).sort((a,b)=>due(b.id)-due(a.id));return pool[0]?.id??0}
@@ -628,39 +631,45 @@ function settingsView(){
 }
 function bindAudioReader(){
  const reader=window.AudioLessonReader;
- if(!reader?.supported||view!=='lesson'||selectedLesson<0||!L(selectedModule))return;
+ if(!reader||view!=='lesson'||selectedLesson<0||!L(selectedModule))return;
  const module=L(selectedModule),lesson=getAllLessons(module)[selectedLesson],id=module.id+':'+selectedLesson;
  const sync=state=>{
   const current=state.id===id,playing=current&&state.playing&&!state.paused;
   const play=$('audio-play'),pause=$('audio-pause'),restart=$('audio-restart'),stop=$('audio-stop');
   if(!play)return;
-  play.textContent=playing?'Playing…':current&&state.paused?'▶ Resume':'▶ Listen to lesson';
-  play.disabled=playing;
+  play.textContent=state.loading?'Preparing…':playing?'Playing…':current&&(state.paused||state.ready)?'▶ Continue':'▶ Listen to lesson';
+  play.disabled=playing||!!state.loading;
   pause.disabled=!playing;restart.disabled=!current;stop.disabled=!current;
   const pct=current?state.percent:0;
   if($('audio-percent'))$('audio-percent').textContent=pct+'%';
-  if($('audio-status'))$('audio-status').textContent=!current?'Ready to read this lesson':state.paused?'Paused':state.playing?'Reading lesson aloud':state.total&&state.current===state.total?'Finished reading':'Ready to read';
+  if($('audio-status'))$('audio-status').textContent=!current?'Ready for narration':state.loading?'Generating natural audio…':state.paused?'Paused':state.playing?'Reading aloud':state.ready?'Ready to play audio':state.total&&state.current===state.total?'Finished reading':'Ready to read';
   if($('audio-meter'))$('audio-meter').setAttribute('aria-valuenow',String(pct));
   if($('audio-meter-fill'))$('audio-meter-fill').style.width=pct+'%';
   if($('audio-error'))$('audio-error').textContent=state.error||'';
-  const voices=$('audio-voice');
-  if(voices&&voices.options.length<=1&&reader.voices().length){
-   for(const voice of reader.voices()){const option=document.createElement('option');option.value=voice.voiceURI;option.textContent=voice.name+' ('+voice.lang+')';voices.add(option)}
-   voices.value=state.voice;
-  }
  };
  reader.subscribe(sync);
  on('audio-play',()=>{
-  const state=reader.getState();
-  if(state.id===id&&state.paused)reader.resume();
-  else if(state.id===id&&state.current===state.total&&state.total)reader.restart();
-  else reader.start(id,lessonNarrationParts(lesson));
+  const st=reader.getState();
+  if(st.id===id&&(st.paused||st.ready&&!st.playing))reader.resume();
+  else if(st.id===id&&st.current===st.total&&st.total)reader.restart();
+  else reader.start(id,lessonNarrationParts(lesson),async ({text,voice})=>{
+   const {data,error}=await client.functions.invoke('narrate-lesson',{body:{text,voice}});
+   if(error){
+    let msg=error.message;
+    try{const detail=await error.context?.json?.();if(detail?.error)msg=detail.error}catch{}
+    throw new Error(msg||'Natural narration could not be generated');
+   }
+   return data;
+  });
  });
  on('audio-pause',()=>reader.pause());
  on('audio-restart',()=>reader.restart());
  on('audio-stop',()=>reader.stop());
  if($('audio-rate'))$('audio-rate').addEventListener('change',e=>reader.configure({rate:Number(e.target.value)}));
- if($('audio-voice'))$('audio-voice').addEventListener('change',e=>reader.configure({voice:e.target.value}));
+ if($('audio-voice'))$('audio-voice').addEventListener('change',e=>{
+  const mode=reader.getState().mode;reader.configure(mode==='natural'?{voice:e.target.value}:{deviceVoice:e.target.value});
+ });
+ if($('audio-mode'))$('audio-mode').addEventListener('change',e=>{reader.configure({mode:e.target.value});render()});
 }
 function bindPage(){
  bindAudioReader();
