@@ -292,11 +292,35 @@ function visualAtlasView(){
  return `<div class="panel"><div class="meta"><div><h2>ICU visual atlas</h2><p class="muted tiny">Clear, labelled study schematics to support your generated lessons. These are original educational diagrams, not clinical images or calibrated waveforms.</p></div></div>
  <div class="visual-atlas">${items.map(([title,description,id])=>`<section class="atlas-item"><h3>${esc(title)}</h3><p class="tiny muted">${esc(description)}</p>${diagram(id)}<button class="btn secondary sm" data-atlaslesson="${id}">Open related module →</button></section>`).join('')}</div></div>`;
 }
+const CONCEPT_TAGS=[
+ ['Invasive hemodynamics',/arterial line|waveform|swan|pulmonary artery|central venous|cvp|paop|wedge|cardiac index/i],
+ ['Shock classification',/shock|distributive|cardiogenic|hypovolemic|obstructive|perfusion/i],
+ ['Vasoactive pharmacology',/norepinephrine|vasopressin|dobutamine|dopamine|vasopressor|inotrope|adrenergic/i],
+ ['Ventilation & oxygenation',/ventilator|peep|tidal volume|plateau|ards|oxygenation|hypoxemia|spo2/i],
+ ['ABG & acid-base',/acid.base|respiratory acidosis|metabolic acidosis|bicarbonate|abg|ph|paco2/i],
+ ['Renal & fluids',/creatinine|crrt|renal|urine output|fluid balance|fluid responsive/i],
+ ['Cardiac emergencies',/atrial fibrillation|stemi|arrhythmia|myocardial|cardiac surgery/i],
+ ['Neurologic ICU',/stroke|intracranial|cerebral|seizure|neuro/i],
+ ['Sepsis & lactate',/sepsis|septic|lactate|infection/i]
+];
+function renderConceptBreakdown(){
+ const questions=bank(),groups=new Map();
+ for(const item of workspace.attempts){
+  const found=questions.find(x=>String(x.id)===String(item.q));if(!found)continue;
+  const txt=String(found.q[1]+' '+found.q[4]).slice(0,2000);
+  const labels=CONCEPT_TAGS.filter(x=>x[1].test(txt)).map(x=>x[0]);
+  if(!labels.length)labels.push(L(found.q[0])?.title||'Other ICU concepts');
+  for(const label of labels){const x=groups.get(label)||{label,correct:0,total:0};x.total++;if(item.correct)x.correct++;groups.set(label,x)}
+ }
+ const sorted=[...groups.values()].sort((a,b)=>a.correct/a.total-b.correct/b.total).slice(0,12);
+ return '<h3 style="margin:19px 0 9px">Concept-level strengths and weak spots</h3><div class="analytics-list">'+
+ (sorted.length?sorted.map(x=>'<div class="analytics-row"><div class="meta"><b>'+esc(x.label)+'</b><small>'+Math.round(x.correct/x.total*100)+'% · '+x.total+' answers</small></div><div class="meter"><div class="fill" style="width:'+Math.round(x.correct/x.total*100)+'%"></div></div></div>').join(''):'<p class="muted tiny">Complete practice questions to reveal your weakest concepts.</p>')+'</div>';
+}
 function analyticsView(){
  const attempted=workspace.attempts.length,correct=workspace.attempts.filter(x=>x.correct).length;
  return `<div class="panel"><h2>Concept-level learning overview</h2><p class="muted tiny">Uses your real quiz attempts and completed modules. No artificial success scores.</p>
  <div class="sim-metrics"><div><small>Questions attempted</small><strong>${attempted}</strong></div><div><small>Accuracy</small><strong>${attempted?Math.round(correct/attempted*100)+'%':'—'}</strong></div><div><small>Flashcards reviewed</small><strong>${Object.keys(workspace.flashcardReviews||{}).length}</strong></div></div>
- <div class="analytics-list">${MODULES.map(m=>{const x=stats(m),rate=x.total?Math.round(x.correct/x.total*100):0;return `<div class="analytics-row"><div class="meta"><b>${esc(m.title)}</b><small>${x.total?rate+'% quiz accuracy · '+x.total+' answers':'Not yet practiced'}</small></div><div class="meter"><div class="fill" style="width:${rate}%"></div></div></div>`}).join('')}</div>
+ ${renderConceptBreakdown()}<h3 style="margin:19px 0 9px">By module</h3><div class="analytics-list">${MODULES.map(m=>{const x=stats(m),rate=x.total?Math.round(x.correct/x.total*100):0;return `<div class="analytics-row"><div class="meta"><b>${esc(m.title)}</b><small>${x.total?rate+'% quiz accuracy · '+x.total+' answers':'Not yet practiced'}</small></div><div class="meter"><div class="fill" style="width:${rate}%"></div></div></div>`}).join('')}</div>
  <p class="tiny muted">Topic-specific analytics become more detailed as you complete questions in different modules.</p></div>`;
 }
 function studyToolsView(){
