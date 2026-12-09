@@ -773,3 +773,29 @@ html[data-theme="dark"] .sim-explain {background:#0c2230}
   }
   .content {padding-bottom:calc(102px + env(safe-area-inset-bottom))}
 }
+
+
+/* PWA update notice and expanded pharmacology */
+.pharm-library-count {font-size:12px;color:var(--muted);margin:10px 0 13px;line-height:1.5}
+.pharm-library-count b {color:var(--teal);font-size:14px}
+.pharm-categories {max-height:170px;overflow-y:auto;align-content:flex-start}
+.pharm-druglist {max-height:580px}
+.academy-update-banner {
+ position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);
+ z-index:9999;max-width:min(760px,calc(100vw - 24px));width:calc(100% - 24px);
+ display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:17px;
+ background:#102b3a;color:#efffff;box-shadow:0 16px 40px #00152688;
+ border:1px solid #2c8492;
+}
+.academy-update-banner>div {flex:1;min-width:0;display:grid;gap:4px}
+.academy-update-banner strong {font-size:14px}
+.academy-update-banner small {font-size:11px;line-height:1.5;color:#bdd7d9}
+.academy-update-banner .btn {white-space:nowrap}
+.academy-update-dismiss {border:0;background:transparent;color:#e3ffff;font-size:23px;width:29px;height:35px;cursor:pointer}
+@media(min-width:701px){.academy-update-banner {bottom:25px}}
+@media(max-width:700px){
+ .academy-update-banner {gap:7px;padding:11px 9px}
+ .academy-update-banner small {font-size:10px}
+ .academy-update-banner .btn {font-size:11px;padding:7px 9px}
+ .pharm-categories {max-height:130px}
+}
