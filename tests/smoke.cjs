@@ -3,7 +3,8 @@ const assert=require('node:assert/strict');
 const src=fs.readFileSync('app.js','utf8');
 const content=fs.readFileSync('content.js','utf8');
 const pharmacology=fs.readFileSync('pharmacology.js','utf8');
-const sandbox=new Function('window','CONFIG',content+'\n'+pharmacology+'\n'+src.replace(/\ninit\(\)(?:\.catch\([\s\S]*\))?;\s*$/,'')+`
+const pharmaExtra=fs.readFileSync('pharmacology-extra.js','utf8');
+const sandbox=new Function('window','CONFIG',content+'\n'+pharmacology+'\n'+pharmaExtra+'\n'+src.replace(/\ninit\(\)(?:\.catch\([\s\S]*\))?;\s*$/,'')+`
  return {
   DEFAULT,home,notesView,studyToolsView,pharmacologyView,flashcardsView,roadmapView,visualAtlasView,
   analyticsView,simulatorContent,simValues,flashDeck,bank,getAllLessons,MODULES,
@@ -27,6 +28,10 @@ assert.ok(a.previewTab('analytics').includes('Concept-level'));
 assert.ok(a.pharmacologyView().includes('ICU Drug Library'));
 assert.ok(a.pharmacologyView().includes('Norepinephrine'));
 assert.ok(a.pharmacologyView().includes('FDA-labeled indication'));
+assert.ok(a.pharmacologyView().includes('65 medications'));
+assert.ok(a.pharmacologyView().includes('Antibiotics'));
+assert.ok(a.pharmacologyView().includes('Renal &amp; Electrolytes')||a.pharmacologyView().includes('Renal & Electrolytes'));
+
 assert.ok(a.previewSim('drugs').includes('When this drug might be considered'));
 assert.ok(a.previewSim('drugs').includes('BEFORE'));
 assert.ok(a.previewSim('drugs').includes('MODEL'));
