@@ -777,7 +777,7 @@ if($('chatform'))$('chatform').addEventListener('submit',async e=>{
   if(!data?.answer)throw Error(data?.error||'No answer was returned.');
   conversation.push({role:'assistant',text:data.answer,sources:Array.isArray(data.sources)?data.sources:[],grounded:!!data.grounded});
  }catch(err){chatError=err.message||'The question could not be answered.'}
- finally{chatBusy=false;render();$('chatthread')?.scrollIntoView({block:'end',behavior:'smooth'})}
+ finally{chatBusy=false;render();$('chatthread')?.scrollIntoView?.({block:'end',behavior:'smooth'})}
 });
 on('chatclear',()=>{conversation=[];chatError='';render()});
 
@@ -863,7 +863,7 @@ if($('aiform'))$('aiform').addEventListener('submit',async e=>{
   const {data,error}=await client.functions.invoke('generate-lesson',{body:{mode:'lesson',topic:prompt,module:L(module)?.title||'',include,sourceText:aiSourceText,sourceName:aiSourceName}});
   if(error){let message=error.message||'Generation failed.';try{const detail=await error.context?.json?.();if(detail?.error)message=detail.error}catch{}throw Error(message)}
   if(!data?.lesson?.body)throw Error(data?.error||'AI returned no complete lesson.');
-  aiDraft={...data.lesson,module,sourceName:aiSourceName};aiBusy=false;render();document.querySelector('.revision-panel')?.scrollIntoView({behavior:'smooth',block:'nearest'});
+  aiDraft={...data.lesson,module,sourceName:aiSourceName};aiBusy=false;render();document.querySelector('.revision-panel')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});
  }catch(err){aiBusy=false;btn.disabled=false;btn.textContent='✦ Generate lesson + quiz + illustration';status.textContent='Could not generate: '+err.message}
 });
 function readDraftEdits(){
@@ -901,7 +901,7 @@ async function updateDraft(mode,revision=''){
    aiDraft={...previous,questions:[...(previous.questions||[]),...data.questions].slice(0,40)};
   }
   aiBusy=false;render();
-  document.querySelector('.revision-panel')?.scrollIntoView({behavior:'smooth',block:'nearest'});
+  document.querySelector('.revision-panel')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});
  }catch(err){
   aiDraft=previous;aiBusy=false;aiError=err.message||'The draft could not be updated';
   render();if($('aistatus'))$('aistatus').textContent='Draft unchanged: '+aiError;
