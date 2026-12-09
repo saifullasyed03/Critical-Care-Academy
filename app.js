@@ -286,7 +286,7 @@ async function analyzeStudyFile(file){
   else if(['pptx','docx'].includes(suffix)){
    if(!window.JSZip)throw Error('Document parser unavailable. Convert the file to PDF or take a screenshot.');
    const zip=await window.JSZip.loadAsync(file),parts=[];
-   const names=Object.keys(zip.files).filter(p=>!zip.files[p].dir&&(suffix==='docx'?p==='word/document.xml':/^ppt\\/slides\\/slide[0-9]+\\.xml$/.test(p))).sort((a,b)=>(Number(a.match(/\\d+/)?.[0]||0)-Number(b.match(/\\d+/)?.[0]||0)));
+   const names=Object.keys(zip.files).filter(p=>!zip.files[p].dir&&(suffix==='docx'?p==='word/document.xml':(p.startsWith('ppt/slides/slide')&&p.endsWith('.xml')))).sort((a,b)=>parseInt(a.split('slide').pop())-parseInt(b.split('slide').pop()));
    for(const path of names.slice(0,80)){const text=decodeXMLText(await zip.files[path].async('string'));if(text)parts.push(text)}
    sourceText=parts.join('\n\n').slice(0,22000);mime='text/plain';
    if(!sourceText.trim())throw Error('No selectable text found. Export to PDF to include slide images or annotations.');
@@ -299,7 +299,7 @@ async function analyzeStudyFile(file){
   if(error){let msg=error.message;try{const detail=await error.context?.json?.();if(detail?.error)msg=detail.error}catch{}throw Error(msg)}
   if(!result?.transcription)throw Error('No readable study notes were found.');
   aiSourceName=name;aiSourceText=result.transcription;aiSourceStatus='✓ Notes extracted. Review the text before creating your lesson.'+(result.cautions?.length?' Check: '+result.cautions.join('; '):'');
-  if(!userPrompt)userPrompt='Teach the key concepts from '+name.replace(/\\.[^.]+$/,'')+' from basics to advanced ICU practice';
+  if(!userPrompt)userPrompt='Teach the key concepts from '+name.split('.').slice(0,-1).join('.')+' from basics to advanced ICU practice';
   render();
  }catch(err){aiSourceStatus='Could not read document: '+(err?.message||'Unknown error');render()}
  finally{aiSourceBusy=false}
