@@ -6,7 +6,7 @@ const uncaught=[],vc=new VirtualConsole();
 vc.on('jsdomError',e=>uncaught.push(String(e.message||e)));
 const dom=new JSDOM('<!doctype html><html><body><div id="root"></div><div id="toast" class="hidden"></div></body></html>',{
  url:'https://saifullasyed03.github.io/Critical-Care-Academy/',
- runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:vc
+ runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc
 });
 const w=dom.window,d=w.document;
 w.scrollTo=()=>{};
@@ -30,11 +30,11 @@ w.supabase={createClient:()=>fakeClient};
 w.Audio=class{play(){return Promise.resolve()} pause(){} load(){} removeAttribute(){}};
 const errorMessages=[];w.addEventListener('error',e=>errorMessages.push(String(e.error?.message||e.message)));
 for(const file of ['content.js','pharmacology.js','pharmacology-extra.js','audio-reader.js','app.js']){
- w.eval(fs.readFileSync(file,'utf8')+'\n//# sourceURL='+file);
+ const script=d.createElement('script');script.textContent=fs.readFileSync(file,'utf8')+'\n//# sourceURL='+file;d.head.appendChild(script);
 }
 const tick=()=>new Promise(resolve=>setTimeout(resolve,2));
 function healthy(label){
- assert.equal(d.querySelector('.authwrap h1')?.textContent,'',label+' should not show a fatal error');
+ assert.ok(!d.querySelector('.authwrap h1'),label+' should not show a fatal startup error');
  assert.ok(!d.body.textContent.includes('Academy could not display this screen'),label+' triggered render failure');
  assert.ok(!d.body.textContent.includes('Unable to start the Academy'),label+' triggered startup failure');
  assert.equal(errorMessages.length,0,label+' event exception: '+errorMessages.join('; '));
