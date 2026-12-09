@@ -90,7 +90,7 @@ async function load(){let local=null;try{local=JSON.parse(localStorage.getItem(l
 function goto(v){view=v;quizChoice=null;caseChoice=null;render();window.scrollTo({top:0,behavior:'smooth'})}
 function titleFor(v){return ({home:'Your dashboard',modules:'Learning modules',lesson:'Lesson',practice:'Adaptive practice',review:'Review center',cases:'Clinical simulations',notes:'My learning notebook',studytools:'Study tools',settings:'My profile'})[v]||'Critical Care Academy'}
 function shell(){
- const nav=[['home','⌂','Dashboard'],['modules','▤','Modules'],['practice','◎','Practice'],['cases','◈','Cases'],['review','↻','Review'],['notes','✎','Notebook'],['studytools','⚙','Study tools'],['settings','◯','Profile']];
+ const nav=[['home','⌂','Dashboard'],['modules','▤','Modules'],['practice','◎','Practice'],['cases','◈','Cases'],['review','↻','Review'],['notes','✎','Notebook'],['studytools','◈','Study tools'],['settings','◯','Profile']];
  $('root').innerHTML=`<div class="app"><aside class="side"><div class="brand"><span class="brandmark brandmark-logo"><img src="./icon.svg?v=9" alt="" width="48" height="48" loading="eager"/></span><div><b>Critical Care</b><small>ACADEMY · CCIP 2027</small></div></div><nav>${nav.map(([id,ic,t])=>`<button class="navbtn ${view===id||view==='lesson'&&id==='modules'?'active':''}" data-view="${id}"><span>${ic}</span>${t}</button>`).join('')}</nav><div class="sidefoot"><div>${esc(user?.email||'')}</div><div class="tiny" id="sync">☁ Connected</div><button id="logout">Sign out</button></div></aside><main class="content"><header class="top"><div><div class="eyebrow">SICU / CVICU · CCIP 2027</div><h1>${esc(titleFor(view))}</h1></div><div class="topright"><button class="themequick" id="refreshquick" aria-label="Reload the Academy" title="Reload the latest Academy version">↻</button><button class="themequick" id="themequick" aria-label="Toggle light and dark appearance" title="Switch appearance">${resolvedIsDark()?'☀':'☾'}</button><button class="btn secondary sm" data-view="practice">Quick quiz ↗</button></div></header><div id="page"></div></main><nav class="mobilebar">${nav.filter(([id])=>['home','modules','practice','studytools','settings'].includes(id)).map(([id,ic,t])=>`<button class="${view===id||view==='lesson'&&id==='modules'?'active':''}" data-view="${id}"><b>${ic}</b>${id==='home'?'Home':id==='studytools'?'Tools':t}</button>`).join('')}</nav></div>`;
  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>goto(b.dataset.view)));
  $('refreshquick').addEventListener('click',()=>location.reload());
@@ -534,7 +534,17 @@ function bindPage(){
  document.querySelectorAll('[data-simtype]').forEach(b=>b.addEventListener('click',()=>{simType=b.dataset.simtype;render()}));
  if($('drugselect'))$('drugselect').addEventListener('change',e=>{drugChoice=e.target.value;render()});
  on('resetmed',()=>{drugChoice='norepinephrine';Object.assign(simValues,{drugIntensity:45,hr:80,sv:70,svr:950,cvp:6});render()});
- document.querySelectorAll('[data-simslider]').forEach(b=>b.addEventListener('input',()=>{simValues[b.dataset.simslider]=Number(b.value);const scrolled=window.scrollY;render();window.scrollTo(0,scrolled);const newSlider=document.querySelector('[data-simslider="'+b.dataset.simslider+'"]');if(newSlider)newSlider.focus({preventScroll:true})}));
+ document.querySelectorAll('[data-simslider]').forEach(b=>{
+ b.addEventListener('input',()=>{
+  simValues[b.dataset.simslider]=Number(b.value);
+  const label=b.closest('.sim-control')?.querySelector('strong');
+  if(label){const unit=(b.closest('.sim-control')?.dataset.unit||label.textContent.split(' ').slice(1).join(' '));label.textContent=b.value+(unit?' '+unit:'')}
+  const currentLayout=b.closest('.sim-layout');
+  const newMarkup=simulatorContent(),template=document.createElement('template');template.innerHTML=newMarkup;
+  const currentResult=currentLayout?.children?.[1],updatedResult=template.content.querySelector('.sim-layout')?.children?.[1];
+  if(currentResult&&updatedResult)currentResult.replaceWith(updatedResult);
+ });
+});
  if($('flashmodule'))$('flashmodule').addEventListener('change',e=>{flashModule=e.target.value;cardPosition=0;cardRevealed=false;flashCardId='';flashPrompt='';flashAnswer='';flashFeedback=null;flashError='';render()});
 if($('flashanswer'))$('flashanswer').addEventListener('input',e=>{flashAnswer=e.target.value});
 function nextFlash(){
