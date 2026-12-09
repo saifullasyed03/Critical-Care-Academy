@@ -88,10 +88,10 @@ function mutate(){workspace.updated=Date.now();dirty=true;try{localStorage.setIt
 async function save(){if(!client||!user||!dirty)return;dirty=false;const payload=JSON.parse(JSON.stringify(workspace));try{const {error}=await client.from('learning_workspaces').upsert({user_id:user.id,data:payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;$('sync').textContent='☁ Synced'}catch(e){dirty=true;$('sync').textContent='⚠ Offline changes saved on this device';console.error(e)}}
 async function load(){let local=null;try{local=JSON.parse(localStorage.getItem(localId())||'null')}catch(e){}const {data,error}=await client.from('learning_workspaces').select('data').eq('user_id',user.id).maybeSingle();if(error){workspace={...DEFAULT(),...(local||{})};notify('Cloud sync unavailable. Local progress is available.');console.error(error)}else{const remote=data?.data||null;workspace={...DEFAULT(),...((local&&(!remote||local.updated>remote.updated))?local:(remote||local||{}))};if(local&&(!remote||local.updated>remote.updated)){dirty=true;await save()}}render()}
 function goto(v){view=v;quizChoice=null;caseChoice=null;render();window.scrollTo({top:0,behavior:'smooth'})}
-function titleFor(v){return ({home:'Your dashboard',modules:'Learning modules',lesson:'Lesson',practice:'Adaptive practice',review:'Review center',cases:'Clinical simulations',notes:'My learning notebook',studytools:'Study tools',settings:'My profile'})[v]||'Critical Care Academy'}
+function titleFor(v){return ({home:'Your dashboard',modules:'Learning modules',lesson:'Lesson',practice:'Adaptive practice',review:'Review center',cases:'Clinical simulations',notes:'My learning notebook',studytools:'Study tools',pharmacology:'Drug library',settings:'My profile'})[v]||'Critical Care Academy'}
 function shell(){
- const nav=[['home','⌂','Dashboard'],['modules','▤','Modules'],['practice','◎','Practice'],['cases','◈','Cases'],['review','↻','Review'],['notes','✎','Notebook'],['studytools','◈','Study tools'],['settings','◯','Profile']];
- $('root').innerHTML=`<div class="app"><aside class="side"><div class="brand"><span class="brandmark brandmark-logo"><img src="./icon.svg?v=9" alt="" width="48" height="48" loading="eager"/></span><div><b>Critical Care</b><small>ACADEMY · CCIP 2027</small></div></div><nav>${nav.map(([id,ic,t])=>`<button class="navbtn ${view===id||view==='lesson'&&id==='modules'?'active':''}" data-view="${id}"><span>${ic}</span>${t}</button>`).join('')}</nav><div class="sidefoot"><div>${esc(user?.email||'')}</div><div class="tiny" id="sync">☁ Connected</div><button id="logout">Sign out</button></div></aside><main class="content"><header class="top"><div><div class="eyebrow">SICU / CVICU · CCIP 2027</div><h1>${esc(titleFor(view))}</h1></div><div class="topright"><button class="themequick" id="refreshquick" aria-label="Reload the Academy" title="Reload the latest Academy version">↻</button><button class="themequick" id="themequick" aria-label="Toggle light and dark appearance" title="Switch appearance">${resolvedIsDark()?'☀':'☾'}</button><button class="btn secondary sm" data-view="practice">Quick quiz ↗</button></div></header><div id="page"></div></main><nav class="mobilebar">${nav.filter(([id])=>['home','modules','practice','studytools','settings'].includes(id)).map(([id,ic,t])=>`<button class="${view===id||view==='lesson'&&id==='modules'?'active':''}" data-view="${id}"><b>${ic}</b>${id==='home'?'Home':id==='studytools'?'Tools':t}</button>`).join('')}</nav></div>`;
+ const nav=[['home','⌂','Dashboard'],['modules','▤','Modules'],['practice','◎','Practice'],['cases','◈','Cases'],['review','↻','Review'],['notes','✎','Notebook'],['studytools','⚕','Tools'],['pharmacology','✚','Drugs'],['settings','◯','Profile']];
+ $('root').innerHTML=`<div class="app"><aside class="side"><div class="brand"><span class="brandmark brandmark-logo"><img src="./icon.svg?v=9" alt="" width="48" height="48" loading="eager"/></span><div><b>Critical Care</b><small>ACADEMY · CCIP 2027</small></div></div><nav>${nav.map(([id,ic,t])=>`<button class="navbtn ${view===id||view==='lesson'&&id==='modules'?'active':''}" data-view="${id}"><span>${ic}</span>${t}</button>`).join('')}</nav><div class="sidefoot"><div>${esc(user?.email||'')}</div><div class="tiny" id="sync">☁ Connected</div><button id="logout">Sign out</button></div></aside><main class="content"><header class="top"><div><div class="eyebrow">SICU / CVICU · CCIP 2027</div><h1>${esc(titleFor(view))}</h1></div><div class="topright"><button class="themequick" id="refreshquick" aria-label="Reload the Academy" title="Reload the latest Academy version">↻</button><button class="themequick" id="themequick" aria-label="Toggle light and dark appearance" title="Switch appearance">${resolvedIsDark()?'☀':'☾'}</button><button class="btn secondary sm" data-view="practice">Quick quiz ↗</button></div></header><div id="page"></div></main><nav class="mobilebar">${nav.filter(([id])=>['home','modules','practice','studytools','pharmacology','settings'].includes(id)).map(([id,ic,t])=>`<button class="${view===id||view==='lesson'&&id==='modules'?'active':''}" data-view="${id}"><b>${ic}</b>${id==='home'?'Home':id==='studytools'?'Tools':id==='pharmacology'?'Drugs':t}</button>`).join('')}</nav></div>`;
  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>goto(b.dataset.view)));
  $('refreshquick').addEventListener('click',()=>location.reload());
  $('themequick').addEventListener('click',()=>{setAppearance(resolvedIsDark()?'light':'dark');render()});
@@ -101,7 +101,7 @@ function render(){
  try{
   if(!user){renderAuth();return}
   shell();const page=$('page');
-  const screen=({home:home,modules:modulesView,lesson:lessonView,practice:practiceView,review:reviewView,cases:casesView,notes:notesView,studytools:studyToolsView,settings:settingsView})[view]||home;
+  const screen=({home:home,modules:modulesView,lesson:lessonView,practice:practiceView,review:reviewView,cases:casesView,notes:notesView,studytools:studyToolsView,pharmacology:pharmacologyView,settings:settingsView})[view]||home;
   page.innerHTML=screen();bindPage();
  }catch(err){
   console.error('Academy display error',err);
@@ -503,6 +503,43 @@ function analyticsView(){
  ${renderConceptBreakdown()}<h3 style="margin:19px 0 9px">By module</h3><div class="analytics-list">${MODULES.map(m=>{const x=stats(m),rate=x.total?Math.round(x.correct/x.total*100):0;return `<div class="analytics-row"><div class="meta"><b>${esc(m.title)}</b><small>${x.total?rate+'% quiz accuracy · '+x.total+' answers':'Not yet practiced'}</small></div><div class="meter"><div class="fill" style="width:${rate}%"></div></div></div>`}).join('')}</div>
  <p class="tiny muted">Topic-specific analytics become more detailed as you complete questions in different modules.</p></div>`;
 }
+
+let pharmSelected='norepinephrine',pharmGroup='All',pharmSearch='',pharmMode='library',pharmQuizIndex=0,pharmQuizRevealed=false;
+function pharmFilter(){
+ return PHARM_LIBRARY.filter(p=>(pharmGroup==='All'||p.group.toLowerCase().includes(pharmGroup.toLowerCase()))&&(!pharmSearch||(p.name+' '+p.group+' '+p.mechanism+' '+p.approved+' '+p.practice).toLowerCase().includes(pharmSearch.toLowerCase())));
+}
+function pharmacologyView(){
+ const matches=pharmFilter(),selected=PHARM_LIBRARY.find(p=>p.id===pharmSelected)||matches[0]||PHARM_LIBRARY[0];
+ const categories=['All','Vasopressor','Inotrope','Vasodilator','Antiarrhythmic','Sedative'];
+ const prompts=[
+ ['Primary mechanism','What receptor or enzyme action explains the main effects of '+selected.name+'?',selected.mechanism],
+ ['Clinical indications','When is '+selected.name+' considered, and how do labeled uses differ from common critical-care uses?',selected.approved+'\n\nClinical context: '+selected.practice+'\n\nPotentially off-label: '+selected.offlabel],
+ ['Adverse reactions','What important adverse effects should you anticipate with '+selected.name+'?',selected.adverse],
+ ['Monitoring','What assessments and monitoring are most important during '+selected.name+' treatment?',selected.monitor+'\n\nClinical caution: '+selected.caution],
+ ['Vital signs','How might '+selected.name+' affect MAP, HR and cardiac output?',selected.effects]
+ ];
+ const chosen=prompts[pharmQuizIndex%prompts.length];
+ return `<div class="layout-full pharm-library">
+ <section class="panel pharm-head"><div class="eyebrow">CLINICAL PHARMACOLOGY</div><h2>ICU Drug Library</h2><p>Study mechanisms, FDA-labeled indications, common ICU use, potentially off-label uses, adverse effects and monitoring. Drug labeling and approvals vary by formulation and jurisdiction.</p>
+ <div class="tool-tabs"><button class="${pharmMode==='library'?'active':''}" data-pharmmode="library">Drug reference</button><button class="${pharmMode==='quiz'?'active':''}" data-pharmmode="quiz">Active recall practice</button><button class="btn secondary" data-view="studytools" data-goto-sim="1">Open drug simulator ↗</button></div></section>
+ <div class="pharm-workspace"><aside class="panel pharm-sidebar">
+ <label for="pharmsearch">Search medications</label><input id="pharmsearch" class="field" type="search" value="${esc(pharmSearch)}" placeholder="Drug, receptor, class…" autocomplete="off"/>
+ <div class="pharm-categories">${categories.map(c=>`<button class="filter ${pharmGroup===c?'active':''}" data-pharmgroup="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+ <div class="pharm-druglist">${matches.map(d=>`<button data-pharmselect="${esc(d.id)}" class="${pharmSelected===d.id?'active':''}"><b>${esc(d.name)}</b><small>${esc(d.group)}</small></button>`).join('')||'<p class="tiny muted">No matching drugs. Try another search.</p>'}</div>
+ </aside><section class="panel pharm-detail"><div class="meta"><div><div class="eyebrow">${esc(selected.group)}</div><h2>${esc(selected.name)}</h2></div><span class="tag">${pharmMode==='quiz'?'Recall practice':'Reference card'}</span></div>
+ ${pharmMode==='quiz'?`<div class="pharm-quiz"><div class="eyebrow">QUESTION ${pharmQuizIndex%prompts.length+1} / ${prompts.length}</div><h3>${esc(chosen[0])}</h3><p class="pharm-prompt">${esc(chosen[1])}</p>${pharmQuizRevealed?`<div class="pharm-answer"><h4>Key teaching points</h4><p>${esc(chosen[2])}</p></div>`:''}<div class="row"><button class="btn" id="pharmreveal">${pharmQuizRevealed?'Hide answer':'Reveal explanation'}</button><button class="btn secondary" id="pharmnext">Next question →</button></div></div>`:
+ `<div class="pharm-sections">
+ <section><h3>Mechanism of action</h3><p>${esc(selected.mechanism)}</p></section>
+ <section><h3>FDA-labeled indication (representative formulation)</h3><p>${esc(selected.approved)}</p></section>
+ <section><h3>When it might be used in critical care</h3><p>${esc(selected.practice)}</p></section>
+ <section><h3>Other uses / potentially off-label</h3><p>${esc(selected.offlabel)}</p><small>Not an authorization to prescribe; indication and status must be checked for the exact product.</small></section>
+ <section><h3>Expected physiological effects</h3><p>${esc(selected.effects)}</p></section>
+ <section><h3>Adverse effects and precautions</h3><p>${esc(selected.adverse)}</p></section>
+ <section><h3>Bedside monitoring</h3><p>${esc(selected.monitor)}</p></section>
+ <section><h3>Clinical reasoning pearl</h3><p>${esc(selected.caution)}</p></section></div>`}
+ <div class="pharm-sources"><b>Verify with current primary references</b><a href="${esc(selected.url)}" target="_blank" rel="noopener noreferrer">DailyMed product prescribing information ↗</a><a href="${PHARM_GUIDELINES.sepsis}" target="_blank" rel="noopener noreferrer">2026 Surviving Sepsis Campaign ↗</a><a href="${PHARM_GUIDELINES.cardiogenic}" target="_blank" rel="noopener noreferrer">2025 ACC Cardiogenic Shock Guidance ↗</a><p class="tiny muted">Sources support clinical study, but specific off-label practices and cautions should be reviewed against up-to-date institutional guidelines. No dosing recommendations are provided.</p></div>
+ </section></div></div>`;
+}
 function studyToolsView(){
  const tabs=[['sim','Interactive simulators'],['visuals','Visual atlas'],['cards','Flashcards'],['roadmap','13-week roadmap'],['analytics','My analytics']];
  return `<div class="layout-full study-tools"><p class="muted">Practice physiology with adjustable inputs, revisit missed concepts, and prepare across your 13-week transition.</p>
@@ -530,6 +567,20 @@ function settingsView(){
  </div>`;
 }
 function bindPage(){
+
+ document.querySelectorAll('[data-pharmmode]').forEach(b=>b.addEventListener('click',()=>{pharmMode=b.dataset.pharmmode;pharmQuizIndex=0;pharmQuizRevealed=false;render()}));
+ document.querySelectorAll('[data-pharmgroup]').forEach(b=>b.addEventListener('click',()=>{pharmGroup=b.dataset.pharmgroup;pharmQuizRevealed=false;render()}));
+ document.querySelectorAll('[data-pharmselect]').forEach(b=>b.addEventListener('click',()=>{pharmSelected=b.dataset.pharmselect;pharmQuizIndex=0;pharmQuizRevealed=false;render()}));
+ if($('pharmsearch'))$('pharmsearch').addEventListener('input',e=>{
+  pharmSearch=e.target.value;
+  const matches=pharmFilter(),list=document.querySelector('.pharm-druglist');
+  if(list)list.innerHTML=matches.map(d=>'<button data-pharmselect="'+esc(d.id)+'" class="'+(pharmSelected===d.id?'active':'')+'"><b>'+esc(d.name)+'</b><small>'+esc(d.group)+'</small></button>').join('')||'<p class="tiny muted">No matching drugs.</p>';
+  list?.querySelectorAll('[data-pharmselect]').forEach(b=>b.addEventListener('click',()=>{pharmSelected=b.dataset.pharmselect;pharmQuizIndex=0;pharmQuizRevealed=false;render()}));
+ });
+ on('pharmreveal',()=>{pharmQuizRevealed=!pharmQuizRevealed;render()});
+ on('pharmnext',()=>{pharmQuizIndex++;pharmQuizRevealed=false;render()});
+ document.querySelectorAll('[data-goto-sim]').forEach(b=>b.addEventListener('click',()=>{simType='drugs';studyTab='sim';goto('studytools')}));
+
  document.querySelectorAll('[data-studytab]').forEach(b=>b.addEventListener('click',()=>{studyTab=b.dataset.studytab;cardRevealed=false;cardPosition=0;render()}));
  document.querySelectorAll('[data-simtype]').forEach(b=>b.addEventListener('click',()=>{simType=b.dataset.simtype;render()}));
  if($('drugselect'))$('drugselect').addEventListener('change',e=>{drugChoice=e.target.value;render()});
