@@ -1,5 +1,5 @@
 {
-  "version": "20",
+  "version": "21",
   "released": "2026-12-09",
-  "description": "Fix Resume Learning audio event handler, strengthen browser navigation and save-progress regression tests"
+  "description": "Improve installed home-screen updates with safe static cache reset; keep study data"
 }
