@@ -137,6 +137,32 @@ function change(selector,value,label){
  click('[data-view="home"]','Dashboard navigation');
  click('#resume','Resume Learning after other navigation');
  assert.ok(d.querySelector('.audio-lesson'),'Resume remains functional after navigation');
- console.log('DOM integration: PASS. Resume Learning, lesson/audio bindings, navigation, practice, all 9 simulators, sliders, pharma, notebook and profile.');
+
+ // Exhaustively open the built-in curriculum through real navigation controls.
+ click('[data-view="modules"]','Open full curriculum');
+ const moduleIds=[...d.querySelectorAll('[data-module]')].map(el=>el.dataset.module);
+ assert.ok(moduleIds.length>=10,'All clinical modules are available');
+ let lessonsChecked=0;
+ for(const moduleId of moduleIds){
+  click('[data-module="'+moduleId+'"]','Module '+moduleId);
+  const lessonCount=d.querySelectorAll('[data-lesson]').length;
+  for(let i=0;i<lessonCount;i++){
+   click('[data-lesson="'+i+'"]','Module '+moduleId+' lesson '+i);
+   assert.ok(d.querySelector('.audio-lesson'),'Each lesson has a functional audio reader UI');
+   lessonsChecked++;
+   click('#moduleback','Return from module '+moduleId+' lesson '+i);
+  }
+  click('[data-view="modules"]','Return to catalog after '+moduleId);
+ }
+ assert.ok(lessonsChecked>=17,'Every built-in lesson was visited');
+ // Searchable drug cards: navigate every entry and verify a visible teaching monograph.
+ click('[data-view="pharmacology"]','Pharmacology full catalog');
+ const drugIds=[...d.querySelectorAll('[data-pharmselect]')].map(el=>el.dataset.pharmselect);
+ assert.equal(drugIds.length,65,'All 65 drugs are present');
+ for(const id of drugIds){
+  click('[data-pharmselect="'+id+'"]','Medication profile '+id);
+  assert.ok(d.querySelector('.pharm-sections'),'Drug '+id+' includes structured mechanism and monitoring content');
+ }
+ console.log('DOM integration: PASS. Resume Learning, all '+lessonsChecked+' built-in lessons, all 65 drug profiles, audio event binding, nine simulators, flashcards, AI lesson builder, chat, local persistence, navigation and profile.');
  dom.window.close();
 })().catch(e=>{console.error(e.stack||e);dom.window.close();process.exitCode=1});
