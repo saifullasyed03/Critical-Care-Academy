@@ -1,1 +1,35 @@
-const CACHE='cca-static-v15';const CORE=['./','./index.html','./app.css','./content.js','./pharmacology.js','./app.js','./config.js','./icon-192.png','./icon-512.png'];self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)));self.skipWaiting()});self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim()});self.addEventListener('fetch',event=>{if(event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin)return;event.respondWith(fetch(event.request).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(event.request,copy))}return r}).catch(()=>caches.match(event.request)))});
+/* Critical Care Academy PWA: online-first navigation, offline fallback, versioned static assets. */
+const CACHE='cca-static-v16';
+const CORE=['./','./index.html','./app.css','./content.js','./pharmacology.js','./pharmacology-extra.js','./updates.js','./version.json','./app.js','./config.js','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',event=>{
+ event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));
+ self.skipWaiting();
+});
+self.addEventListener('activate',event=>{
+ event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(name=>name.startsWith('cca-static-')&&name!==CACHE).map(name=>caches.delete(name)))));
+ self.clients.claim();
+});
+self.addEventListener('fetch',event=>{
+ const request=event.request,url=new URL(request.url);
+ if(request.method!=='GET'||url.origin!==self.location.origin)return;
+ // Navigation and version checks are always network-first. Installed iOS shortcuts
+ // must be able to fetch a new index without deleting their home-screen icon.
+ event.respondWith((async()=>{
+  try{
+   const fresh=await fetch(request,{cache:'no-store'});
+   if(fresh.ok){
+    const cache=await caches.open(CACHE);
+    cache.put(request,fresh.clone()).catch(()=>{});
+   }
+   return fresh;
+  }catch(e){
+   const cached=await caches.match(request,{ignoreSearch:true});
+   if(cached)return cached;
+   if(request.mode==='navigate'){
+    const fallback=await caches.match('./index.html');
+    if(fallback)return fallback;
+   }
+   throw e;
+  }
+ })());
+});
