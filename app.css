@@ -857,3 +857,19 @@ html[data-theme="dark"] .audio-lesson {background:linear-gradient(135deg,#102b3a
  .academy-update-status{font-size:11px;padding:9px 9px 9px 11px;gap:7px}
  .academy-update-status button{font-size:11px;padding:6px}
 }
+
+
+/* Preserve and reopen the active lesson while using Ask Academy */
+.lesson-actions {display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:12px}
+.lesson-actions .btn {font-size:12px;min-height:38px}
+.reading-return {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;margin:0 0 16px;background:var(--light);border:1px solid var(--teal);border-radius:15px}
+.reading-return>div {display:grid;gap:4px;min-width:0}
+.reading-return b {font-size:14px}
+.reading-return span {font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.reading-return .btn {flex-shrink:0}
+.return-reading-header {white-space:nowrap;min-height:34px}
+@media(max-width:700px){
+ .reading-return {flex-wrap:wrap;padding:12px}
+ .reading-return .btn {width:100%}
+ .return-reading-header {padding:7px 10px;font-size:11px}
+}
