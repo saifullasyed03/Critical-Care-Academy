@@ -52,6 +52,7 @@
    audio.onended=()=>{if(token!==state.token)return;destroyAudio();state.index++;state.ready=false;emit();playAI(token)};
    audio.onerror=()=>{if(token!==state.token)return;state.error='Audio playback failed. Try the device voice.';state.playing=false;state.loading=false;emit()};
    state.loading=false;state.ready=true;emit();
+   if(state.paused)return;
    await audio.play();
   }catch(e){
    if(token!==state.token)return;
@@ -91,7 +92,7 @@
   state.paused=false;state.playing=true;state.error='';
   if(state.mode==='natural'){
    if(audio){audio.play().catch(e=>{state.playing=false;state.error='Tap Play again to allow audio.';emit()})}
-   else playAI(state.token);
+   else if(!state.loading)playAI(state.token);
   }else if(deviceSupported)speech.resume();
   emit();
  }
