@@ -8,7 +8,7 @@ const L=(id)=>MODULES.find(m=>m.id===id);const key=(mid,i)=>`${mid}:${i}`;
 const getAllLessons=m=>[...m.lessons,...workspace.custom.filter(x=>x.module===m.id).map(x=>({title:x.title,summary:x.summary||'',body:[['Study material',x.body]],diagram:x.diagram||null,pearl:x.generated?'AI-generated lesson: verify medical statements against current references.':'Personal study notes.',customId:x.id}))];
 const bank=()=>[...QUESTIONS.map((q,i)=>({id:i,q})),...(workspace.customQuestions||[]).map(x=>({id:x.id,q:[x.module,x.question,x.options,x.correctIndex,x.rationale]}))];
 const getQuestion=id=>bank().find(x=>String(x.id)===String(id))?.q||QUESTIONS[0];
-const normalizeQuestionId=id=>/^\\d+$/.test(String(id))?Number(id):String(id);
+const normalizeQuestionId=id=>/^[0-9]+$/.test(String(id))?Number(id):String(id);
 const renderLearningDiagram=d=>{
  if(!d||!Array.isArray(d.labels))return '';
  const kinds=['flow','hemo','shock','vent','pharm'];
