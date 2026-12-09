@@ -6,6 +6,7 @@ on:
       - 'app.js'
       - 'app.css'
       - 'content.js'
+      - 'lesson-companions.js'
       - 'index.html'
       - 'audio-reader.js'
       - 'pharmacology.js'
@@ -27,6 +28,7 @@ jobs:
         run: |
           node --check app.js
           node --check content.js
+          node --check lesson-companions.js
           node --check tests/smoke.cjs
           node --check tests/navigation.cjs
           node --check audio-reader.js
