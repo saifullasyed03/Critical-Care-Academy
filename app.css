@@ -799,3 +799,35 @@ html[data-theme="dark"] .sim-explain {background:#0c2230}
  .academy-update-banner .btn {font-size:11px;padding:7px 9px}
  .pharm-categories {max-height:130px}
 }
+
+
+/* v17: Natural audiobook player integrated with every ICU lesson */
+.audio-lesson {
+ display:grid;gap:12px;margin:18px 0 24px;padding:20px;
+ border:1px solid var(--teal);border-radius:18px;
+ background:linear-gradient(135deg,var(--paper),var(--light));box-shadow:0 10px 27px #001b2514;
+}
+.audio-lesson h3{margin:3px 0;font-size:19px}
+.audio-lesson p {margin:0;line-height:1.65}
+.audio-actions {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.audio-actions .btn {min-height:39px}
+.audio-actions .btn:disabled {opacity:.55;cursor:not-allowed}
+.audio-settings {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.audio-settings label {min-width:0;display:grid;gap:7px;font-size:12px;font-weight:700}
+.audio-settings select {min-width:0;width:100%;font-size:12px;text-overflow:ellipsis}
+.audio-progress {display:grid;gap:7px}
+.audio-progress .meta {justify-content:space-between}
+.audio-progress .meter {height:9px}
+.audio-progress .fill {transition:width 180ms ease}
+#audio-error:not(:empty) {color:var(--amber)}
+html[data-theme="dark"] .audio-lesson {background:linear-gradient(135deg,#102b3a,#143a45)}
+@media(prefers-color-scheme:dark){
+ html[data-theme="auto"] .audio-lesson {background:linear-gradient(135deg,#102b3a,#143a45)}
+}
+@media(max-width:700px) {
+ .audio-lesson {padding:15px}
+ .audio-settings {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .audio-settings label:first-child {grid-column:1/-1}
+ .audio-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .audio-actions .btn {font-size:12px;padding:10px 7px;min-width:0}
+}
