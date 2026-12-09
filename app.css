@@ -503,3 +503,67 @@ html[data-theme="dark"] .daily-refresh {background:#153947;color:#72ede3}
  .brand {padding-left:2px;padding-right:2px;gap:9px}
  .brand .brandmark-logo {width:45px;height:45px;min-width:45px}
 }
+
+
+/* Academy study toolkit v10 */
+.material-upload {display:grid;gap:10px;padding:16px;border:1px dashed var(--teal);background:var(--paper);border-radius:15px}
+.material-upload>p {margin:0}
+.material-upload input[type="file"] {padding:11px;width:100%;min-width:0}
+.source-preview {display:grid;gap:9px;padding-top:10px;border-top:1px solid var(--edge)}
+.source-preview textarea {width:100%;min-height:175px}
+.source-preview .btn {justify-self:start}
+.evidence-option {display:flex;align-items:center;gap:10px;padding:10px 0;font-size:13px;color:var(--ink)}
+.evidence-option input {accent-color:var(--teal);width:17px;height:17px}
+.source-links {border-top:1px solid var(--edge);margin-top:12px;padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.source-links>b {font-size:12px;color:var(--muted)}
+.source-links a {display:block;font-size:12px;text-decoration:underline;color:var(--teal);overflow-wrap:anywhere}
+.study-tools {display:grid;gap:15px}
+.tool-tabs {display:flex;align-items:center;gap:7px;overflow-x:auto;padding-bottom:5px}
+.tool-tabs button {flex-shrink:0;background:var(--paper);border:1px solid var(--edge);color:var(--ink);padding:11px 15px;border-radius:13px;font-size:13px;font-weight:700}
+.tool-tabs button.active {border-color:var(--teal);background:var(--light);color:var(--teal)}
+.sim-layout {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;margin-top:20px}
+.sim-layout>.panel {box-shadow:none;padding:18px}
+.sim-layout h3 {margin:0 0 13px}
+.sim-control {display:grid;gap:7px;margin:17px 0}
+.sim-control span {display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px}
+.sim-control strong {color:var(--teal);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
+.sim-control input {width:100%;accent-color:var(--teal)}
+.sim-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0}
+.sim-metrics>div {border-radius:12px;border:1px solid var(--edge);background:var(--light);padding:10px}
+.sim-metrics small {display:block;font-size:10px;line-height:1.4;color:var(--muted)}
+.sim-metrics strong {display:block;margin-top:5px;font-size:18px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sim-wave {max-width:100%;width:100%;height:155px;border:1px solid var(--edge);border-radius:12px;margin:12px 0;background:var(--paper);color:var(--ink)}
+.flashcard {min-height:235px;border:1px solid var(--edge);border-radius:17px;background:var(--light);margin:16px 0;display:flex;flex-direction:column;gap:17px;justify-content:center;align-items:center;text-align:center;padding:25px}
+.flashcard p {font-size:19px;line-height:1.6;white-space:pre-wrap;margin:0;max-width:700px}
+.roadmap-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.roadmap-week {border:1px solid var(--edge);background:var(--paper);border-radius:13px;padding:13px;display:flex;align-items:center;gap:10px}
+.roadmap-week label {display:flex;gap:10px;align-items:flex-start;min-width:0;flex:1;cursor:pointer}
+.roadmap-week label input {width:17px;height:17px;accent-color:var(--teal);margin-top:6px;flex-shrink:0}
+.roadmap-week label span {display:grid;gap:3px}
+.roadmap-week small {font-size:10px;color:var(--teal);font-weight:800;letter-spacing:.08em}
+.roadmap-week b {font-size:13px}
+.roadmap-week em {font-style:normal;font-size:11px;line-height:1.4;color:var(--muted)}
+.roadmap-week .btn {white-space:nowrap;flex-shrink:0}
+.analytics-list {display:grid;gap:8px;margin:20px 0}
+.analytics-row {border-bottom:1px solid var(--edge);padding:8px 2px 14px}
+.analytics-row .meta {margin-bottom:8px}
+.analytics-row .meta small {color:var(--muted);text-align:right;font-size:11px}
+html[data-theme="dark"] .sim-layout>.panel,html[data-theme="dark"] .roadmap-week {background:#112e3b}
+html[data-theme="dark"] .sim-metrics>div,html[data-theme="dark"] .flashcard {background:#143b47}
+@media(prefers-color-scheme:dark){
+ html[data-theme="auto"] .sim-layout>.panel,html[data-theme="auto"] .roadmap-week {background:#112e3b}
+ html[data-theme="auto"] .sim-metrics>div,html[data-theme="auto"] .flashcard {background:#143b47}
+}
+@media(max-width:800px) {
+ .sim-layout {grid-template-columns:1fr}
+ .sim-metrics strong {font-size:15px}
+ .roadmap-grid {grid-template-columns:1fr}
+}
+@media(max-width:500px){
+ .tool-tabs button {padding:9px 12px;font-size:12px}
+ .sim-metrics {gap:5px}
+ .sim-metrics>div {padding:8px 6px}
+ .sim-metrics strong {font-size:13px}
+ .roadmap-week .btn {font-size:11px;padding:7px}
+ .flashcard p {font-size:16px}
+}
