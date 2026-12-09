@@ -222,7 +222,7 @@ ${notebookMode==='chat'?`
 }
 
 let studyTab='sim',simType='hemo',cardRevealed=false,cardPosition=0;
-const simValues={hr:80,sv:70,svr:950,cvp:6,peep:8,vt:420,compliance:45,resistance:8};
+const simValues={hr:80,sv:70,svr:950,cvp:6,peep:8,vt:420,compliance:45,resistance:8,alpha:50,beta:50,preload:50};
 const ROADMAP=[
  ['Orientation & safety','ICU environment, assessments, escalation and handoff','sicu'],
  ['Hemodynamic foundations','MAP, cardiac output, preload and afterload','hemo'],
@@ -267,7 +267,18 @@ function simulatorContent(){
  <p class="tiny muted">Passive respiratory mechanics: driving pressure ≈ tidal volume ÷ compliance. The peak-pressure approximation uses an arbitrary resistive scaling for illustration; actual waveforms depend on inspiratory flow, resistance, patient effort, and ventilator mode.</p>
  <div class="callout"><b>Ask why</b><p>Lower compliance increases driving and plateau pressure at fixed tidal volume. Increased resistance tends to widen the gap between peak and plateau, rather than directly raising static plateau.</p></div></div></div>`;
  }
- return `<div class="panel"><h3>Pressure versus flow</h3><p>Use the Hemodynamics simulator to explore pressure from cardiac output and SVR, then change the assumptions. Vasoactive drug effects are more complex than one slider can represent: receptor selectivity, endogenous tone, cardiac function, and dose-response all matter.</p><button class="btn secondary" data-simtype="hemo">Explore SVR and CO →</button></div>`;
+
+ const tone=550+simValues.alpha*11,hr=60+simValues.beta*.35;
+ const sv=(45+simValues.beta*.5)*(0.75+0.5*(simValues.preload/(simValues.preload+35)));
+ const co=hr*sv/1000,map=5+co*tone/80;
+ return `<div class="sim-layout"><div class="panel"><h3>Explore receptor-level effects</h3><p class="muted tiny">Hypothetical model controls—not actual drug doses or measured receptor activity.</p>
+ ${simSlider('alpha','Vascular alpha-like tone',0,100,5,'%')}
+ ${simSlider('beta','Cardiac beta-like stimulation',0,100,5,'%')}
+ ${simSlider('preload','Relative filling / preload',0,100,5,'%')}</div>
+ <div class="panel"><h3>Modeled downstream response</h3><div class="sim-metrics"><div><small>Modeled SVR</small><strong>${tone.toFixed(0)}</strong></div><div><small>Modeled CO</small><strong>${co.toFixed(2)} L/min</strong></div><div><small>Modeled MAP</small><strong>${map.toFixed(0)} mmHg</strong></div></div>
+ ${plotWave('Alpha-like vascular tone → estimated MAP',[0,15,25,40,55,70,85,100].map(x=>5+co*(550+x*11)/80),180)}
+ <div class="callout"><b>Why this changes</b><p>In this educational model, increasing vascular tone increases resistance and MAP, whereas beta-like cardiac stimulation increases modeled forward flow. Increasing filling raises stroke volume with diminishing returns. Actual vasoactive medicines have different receptor profiles, nonlinear effects, and patient-specific interactions.</p></div>
+ <p class="tiny muted">This is a qualitative response model, not a pharmacokinetic simulation, dosing recommendation or real prediction of clinical physiology.</p></div></div>`;
 }
 function flashcardsView(){
  const all=flashDeck(),reviews=workspace.flashcardReviews||{},due=dueFlashcards();
