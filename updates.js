@@ -2,7 +2,7 @@
  * Installed home-screen apps can stay installed; refresh only when the user chooses.
  */
 (()=>{
- const current=String(window.CCA_VERSION||'16');
+ const current=String(window.CCA_VERSION||'18');
  let checking=false,noticed=false;
  const path='./version.json';
  function promptUpdate(version){
@@ -25,8 +25,9 @@
   });
   document.getElementById('academy-update-later').addEventListener('click',()=>banner.remove());
  }
- async function check(){
-  if(checking||!navigator.onLine)return;
+ async function check(showResult=false){
+  if(checking)return;
+  if(!navigator.onLine){if(showResult)window.alert('You are offline. Connect to the internet to check for Academy updates.');return}
   checking=true;
   try {
    const reg=await navigator.serviceWorker?.getRegistration?.();
@@ -35,13 +36,15 @@
    if(response.ok){
     const data=await response.json();
     if(data?.version&&String(data.version)!==current)promptUpdate(data.version);
+    else if(showResult)window.alert('Critical Care Academy v'+current+' is up to date.');
    }
-  }catch(e){console.warn('Update check unavailable; continuing offline.',e)}
+  }catch(e){console.warn('Update check unavailable; continuing offline.',e);if(showResult)window.alert('Could not check for updates. Please try again online.')}
   finally{checking=false}
  }
  window.addEventListener('load',()=>{setTimeout(check,1800)});
  window.addEventListener('focus',check);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  setInterval(check,15*60*1000);
- // Explicit user-triggered refresh option in the existing header always works too.
+ window.CCAUpdateChecker={check:()=>check(true),version:current};
+ // The header also has a manual update check, even when no version change is available.
 })();
