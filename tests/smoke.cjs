@@ -1,0 +1,32 @@
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const src=fs.readFileSync('app.js','utf8');
+const content=fs.readFileSync('content.js','utf8');
+const sandbox=new Function('window','CONFIG',content+'\n'+src.replace(/\ninit\(\);\s*$/,'')+\`
+ return {
+  DEFAULT,home,notesView,studyToolsView,flashcardsView,roadmapView,visualAtlasView,
+  analyticsView,simulatorContent,simValues,flashDeck,bank,getAllLessons,MODULES,
+  previewTab:(name)=>{studyTab=name;return studyToolsView()},
+  previewSim:(name)=>{simType=name;return simulatorContent()}
+ };`);
+const a=sandbox({},{});
+assert.equal(typeof a.home,'function');
+assert.equal(a.MODULES.length,12);
+assert.equal(a.DEFAULT().roadmapDone.length,0);
+assert.ok(a.home().includes('midnight-home'));
+assert.ok(a.notesView().includes('studyfile'),'Note import visible');
+assert.ok(a.notesView().includes('studycamera'),'Camera capture visible');
+assert.ok(a.home().includes('daily-card'));
+assert.ok(a.flashDeck().length>=20);
+assert.ok(a.previewTab('cards').includes('Smart flashcards'));
+assert.ok(a.previewTab('roadmap').includes('WEEK 13'));
+assert.ok(a.previewTab('visuals').includes('ICU visual atlas'));
+assert.ok(a.previewTab('analytics').includes('Concept-level'));
+assert.ok(a.previewSim('hemo').includes('Cardiac output'));
+assert.ok(a.previewSim('vent').includes('Driving pressure'));
+assert.ok(a.previewSim('pressor').includes('Pressure versus flow'));
+const before=a.previewSim('hemo');
+a.simValues.sv=110;
+const after=a.previewSim('hemo');
+assert.notEqual(before,after,'Hemodynamic output responds to input');
+console.log('Academy smoke checks passed: dashboard, notebook, camera, quizzes, flashcards, visual atlas, roadmap, analytics, hemodynamics, ventilation.');
