@@ -220,6 +220,85 @@ ${notebookMode==='chat'?`
 <div><div class="section" style="margin-top:0"><h3>Saved lessons</h3><span class="tag">${workspace.custom.length}</span></div><div class="stack">${workspace.custom.length?workspace.custom.map(x=>`<div class="panel"><b>${esc(x.title)}</b><div class="tiny muted">${esc(L(x.module)?.title||'Other')} · ${(workspace.customQuestions||[]).filter(q=>q.sourceLessonId===x.id).length} quiz questions</div><div class="row" style="margin-top:12px"><button class="btn sm secondary" data-customopen="${esc(x.id)}">Read →</button><button class="btn sm ghost" data-deletecustom="${esc(x.id)}">Delete</button></div></div>`).join(''):'<div class="panel empty">Your saved lessons appear here and in their modules.</div>'}</div></div>
 </div></div>`;
 }
+
+let studyTab='sim',simType='hemo',cardRevealed=false,cardPosition=0;
+const simValues={hr:80,sv:70,svr:950,cvp:6,peep:8,vt:420,compliance:45,resistance:8};
+const ROADMAP=[
+ ['Orientation & safety','ICU environment, assessments, escalation and handoff','hemo'],
+ ['Hemodynamic foundations','MAP, cardiac output, preload and afterload','hemo'],
+ ['Shock phenotypes','Distributive, cardiogenic, obstructive and hypovolemic shock','shock'],
+ ['Vasoactive medications','Adrenergic receptors and pressor/inotrope physiology','meds'],
+ ['Mechanical ventilation basics','Volumes, pressures, modes and alarm safety','vent'],
+ ['Ventilator interpretation','Compliance, resistance, ABGs and waveforms','vent'],
+ ['Cardiac rhythm recognition','Telemetry interpretation and unstable rhythms','cardiac'],
+ ['Acute coronary and cardiac surgery','Perfusion challenges and perioperative care','cardiac'],
+ ['Neurologic critical care','Neuro checks, perfusion and deterioration','neuro'],
+ ['Renal, electrolytes and acid-base','AKI, fluid balance and ABG integration','renal'],
+ ['Sepsis and multisystem care','Bundles, organ dysfunction and reassessment','shock'],
+ ['Complex patient synthesis','Mixed shock, cardiopulmonary interactions and priorities','hemo'],
+ ['Consolidation & readiness','Review weaknesses, scenarios and practice questions','hemo']
+];
+function flashDeck(){
+ const all=bank();
+ return all.map(x=>({id:'q-'+x.id,front:x.q[1],back:x.q[2][x.q[3]]+'\n\n'+x.q[4],module:x.q[0]}));
+}
+function dueFlashcards(){
+ const reviews=workspace.flashcardReviews||{},now=Date.now();
+ return flashDeck().filter(c=>!reviews[c.id]||reviews[c.id].due<=now);
+}
+function plotWave(labels,values,max=100){
+ const n=Math.max(1,values.length-1),points=values.map((v,i)=>''+(15+i*470/n)+','+(135-Math.min(max,Math.max(0,v))/max*115)).join(' ');
+ return '<svg class="sim-wave" viewBox="0 0 500 158" role="img" aria-label="'+esc(labels)+' trend"><path d="M15 20 V136 H484" fill="none" stroke="currentColor" opacity=".2"/><polyline points="'+points+'" stroke="#2be4dc" stroke-width="4" stroke-linejoin="round" fill="none"/><text x="17" y="153" font-size="10" fill="currentColor">'+esc(labels)+'</text></svg>';
+}
+function simSlider(id,title,minimum,maximum,step,unit){
+ return '<label class="sim-control"><span><b>'+esc(title)+'</b><strong>'+simValues[id]+' '+unit+'</strong></span><input data-simslider="'+id+'" type="range" min="'+minimum+'" max="'+maximum+'" step="'+step+'" value="'+simValues[id]+'"/></label>';
+}
+function simulatorContent(){
+ if(simType==='hemo'){
+ const co=simValues.hr*simValues.sv/1000,ci=co/1.8,map=simValues.cvp+co*simValues.svr/80;
+ return `<div class="sim-layout"><div class="panel"><h3>Change your inputs</h3><p class="muted tiny">Explore mathematical relationships, not a patient-specific prediction.</p>${simSlider('hr','Heart rate',40,150,5,'bpm')}${simSlider('sv','Stroke volume',25,130,5,'mL')}${simSlider('svr','Systemic vascular resistance',400,1800,50,'dyn·s/cm⁵')}${simSlider('cvp','Central venous pressure',0,20,1,'mmHg')}</div>
+ <div class="panel"><h3>Model outputs</h3><div class="sim-metrics"><div><small>Cardiac output</small><strong>${co.toFixed(2)} L/min</strong></div><div><small>Cardiac index*</small><strong>${ci.toFixed(2)} L/min/m²</strong></div><div><small>Estimated MAP</small><strong>${map.toFixed(0)} mmHg</strong></div></div>${plotWave('Stroke volume → cardiac output, fixed HR',Array.from({length:9},(_,i)=>simValues.hr*(30+i*12.5)/1000),15)}<p class="tiny muted">*Illustrative assumed BSA 1.8 m². MAP ≈ CVP + (CO × SVR) ÷ 80 in conventional units.</p><div class="callout"><b>Think critically</b><p>Holding other factors constant, increasing SVR raises modeled MAP without increasing cardiac output. An acceptable pressure alone cannot establish adequate tissue perfusion.</p></div></div></div>`;
+ }
+ if(simType==='vent'){
+ const drive=simValues.vt/simValues.compliance,plateau=simValues.peep+drive,peak=plateau+simValues.resistance*.4;
+ return `<div class="sim-layout"><div class="panel"><h3>Change your inputs</h3>${simSlider('vt','Tidal volume',250,650,10,'mL')}${simSlider('peep','PEEP',0,20,1,'cmH₂O')}${simSlider('compliance','Respiratory system compliance',20,90,5,'mL/cmH₂O')}${simSlider('resistance','Simplified resistive load',0,30,2,'units')}</div>
+ <div class="panel"><h3>Simplified passive breath</h3><div class="sim-metrics"><div><small>Driving pressure</small><strong>${drive.toFixed(1)} cmH₂O</strong></div><div><small>Estimated plateau</small><strong>${plateau.toFixed(1)} cmH₂O</strong></div><div><small>Illustrative peak</small><strong>${peak.toFixed(1)} cmH₂O</strong></div></div>
+ ${plotWave('Airway pressure — schematic inspiration/expiration',[simValues.peep,simValues.peep,peak,peak,plateau,plateau,simValues.peep,simValues.peep],50)}
+ <p class="tiny muted">Passive respiratory mechanics: driving pressure ≈ tidal volume ÷ compliance. The peak-pressure approximation uses an arbitrary resistive scaling for illustration; actual waveforms depend on inspiratory flow, resistance, patient effort, and ventilator mode.</p>
+ <div class="callout"><b>Ask why</b><p>Lower compliance increases driving and plateau pressure at fixed tidal volume. Increased resistance tends to widen the gap between peak and plateau, rather than directly raising static plateau.</p></div></div></div>`;
+ }
+ return `<div class="panel"><h3>Pressure versus flow</h3><p>Use the Hemodynamics simulator to explore pressure from cardiac output and SVR, then change the assumptions. Vasoactive drug effects are more complex than one slider can represent: receptor selectivity, endogenous tone, cardiac function, and dose-response all matter.</p><button class="btn secondary" data-simtype="hemo">Explore SVR and CO →</button></div>`;
+}
+function flashcardsView(){
+ const all=flashDeck(),reviews=workspace.flashcardReviews||{},due=dueFlashcards();
+ const current=due[cardPosition%due.length];
+ return `<div class="panel"><div class="meta"><div><h2>Smart flashcards</h2><p class="muted tiny">From the existing questions and your generated lesson bank. Answer, reveal and schedule your next review.</p></div><span class="tag">${due.length} due / ${all.length} total</span></div>
+ ${current?`<div class="flashcard" role="group"><div class="eyebrow">${esc(L(current.module)?.title||'Critical Care')} · ${cardRevealed?'ANSWER':'QUESTION'}</div><p>${esc(cardRevealed?current.back:current.front)}</p></div>
+ <div class="row">${cardRevealed?`<button class="btn secondary" data-cardgrade="again">Again (10 min)</button><button class="btn secondary" data-cardgrade="hard">Hard (1 day)</button><button class="btn" data-cardgrade="good">Got it</button>`:'<button class="btn" id="revealcard">Show answer and rationale →</button>'}</div>`: '<div class="empty">All caught up! Your next spaced-repetition review will appear when a card is due.</div>'}
+ <p class="tiny muted">Simplified interval scheduling: getting a card right increases its review interval; missed cards return sooner. This is not a validated readiness score.</p></div>`;
+}
+function roadmapView(){
+ const done=workspace.roadmapDone||[];
+ return `<div class="panel"><div class="meta"><div><h2>13-week CCIP preparation roadmap</h2><p class="muted tiny">A suggested study sequence, NOT the official DMC orientation syllabus. You can check off weeks as you study.</p></div><span class="tag">${done.length}/13 complete</span></div>
+ <div class="meter" style="margin:13px 0 18px"><div class="fill" style="width:${done.length/13*100}%"></div></div>
+ <div class="roadmap-grid">${ROADMAP.map((week,i)=>`<div class="roadmap-week"><label><input type="checkbox" data-week="${i}" ${done.includes(i)?'checked':''}/><span><small>WEEK ${i+1}</small><b>${esc(week[0])}</b><em>${esc(week[1])}</em></span></label><button class="btn sm secondary" data-roadmodule="${week[2]}">Study →</button></div>`).join('')}</div></div>`;
+}
+function analyticsView(){
+ const attempted=workspace.attempts.length,correct=workspace.attempts.filter(x=>x.correct).length;
+ return `<div class="panel"><h2>Concept-level learning overview</h2><p class="muted tiny">Uses your real quiz attempts and completed modules. No artificial success scores.</p>
+ <div class="sim-metrics"><div><small>Questions attempted</small><strong>${attempted}</strong></div><div><small>Accuracy</small><strong>${attempted?Math.round(correct/attempted*100)+'%':'—'}</strong></div><div><small>Flashcards reviewed</small><strong>${Object.keys(workspace.flashcardReviews||{}).length}</strong></div></div>
+ <div class="analytics-list">${MODULES.map(m=>{const x=stats(m),rate=x.total?Math.round(x.correct/x.total*100):0;return `<div class="analytics-row"><div class="meta"><b>${esc(m.title)}</b><small>${x.total?rate+'% quiz accuracy · '+x.total+' answers':'Not yet practiced'}</small></div><div class="meter"><div class="fill" style="width:${rate}%"></div></div></div>`}).join('')}</div>
+ <p class="tiny muted">Topic-specific analytics become more detailed as you complete questions in different modules.</p></div>`;
+}
+function studyToolsView(){
+ const tabs=[['sim','Interactive simulators'],['cards','Flashcards'],['roadmap','13-week roadmap'],['analytics','My analytics']];
+ return `<div class="layout-full study-tools"><p class="muted">Practice physiology with adjustable inputs, revisit missed concepts, and prepare across your 13-week transition.</p>
+ <div class="tool-tabs" role="tablist">${tabs.map(([id,label])=>`<button role="tab" aria-selected="${studyTab===id}" data-studytab="${id}" class="${studyTab===id?'active':''}">${label}</button>`).join('')}</div>
+ ${studyTab==='sim'?`<div class="panel"><div class="meta"><div><h2>Interactive ICU physiology lab</h2><p class="tiny muted">Adjust controls to learn relationships, not to calculate real patient treatments.</p></div></div>
+ <div class="filters"><button class="filter ${simType==='hemo'?'active':''}" data-simtype="hemo">Hemodynamics</button><button class="filter ${simType==='vent'?'active':''}" data-simtype="vent">Ventilator mechanics</button><button class="filter ${simType==='pressor'?'active':''}" data-simtype="pressor">Pressor reasoning</button></div>${simulatorContent()}
+ <div class="notice" style="margin-top:15px">EDUCATIONAL SIMULATOR — simplified equations and assumptions; not for clinical decision-making, patient monitoring or ventilator adjustments.</div></div>`:studyTab==='cards'?flashcardsView():studyTab==='roadmap'?roadmapView():analyticsView()}
+ </div>`;
+}
 function settingsView(){
  const attempted=workspace.attempts.length,correct=workspace.attempts.filter(x=>x.correct).length;
  const lessonCount=workspace.completed.length,total=MODULES.reduce((n,m)=>n+getAllLessons(m).length,0);
@@ -238,6 +317,21 @@ function settingsView(){
  </div>`;
 }
 function bindPage(){
+ document.querySelectorAll('[data-studytab]').forEach(b=>b.addEventListener('click',()=>{studyTab=b.dataset.studytab;cardRevealed=false;cardPosition=0;render()}));
+ document.querySelectorAll('[data-simtype]').forEach(b=>b.addEventListener('click',()=>{simType=b.dataset.simtype;render()}));
+ document.querySelectorAll('[data-simslider]').forEach(b=>b.addEventListener('input',()=>{simValues[b.dataset.simslider]=Number(b.value);const scrolled=window.scrollY;render();window.scrollTo(0,scrolled);const newSlider=document.querySelector('[data-simslider="'+b.dataset.simslider+'"]');if(newSlider)newSlider.focus({preventScroll:true})}));
+ on('revealcard',()=>{cardRevealed=true;render()});
+ document.querySelectorAll('[data-cardgrade]').forEach(b=>b.addEventListener('click',()=>{
+  const due=dueFlashcards(),current=due[cardPosition%due.length];if(!current)return;
+  const reviews=workspace.flashcardReviews=workspace.flashcardReviews||{},old=reviews[current.id]||{interval:1,count:0};
+  const grade=b.dataset.cardgrade;
+  const interval=grade==='again'?0:grade==='hard'?1:Math.min(90,Math.max(2,Math.round(old.interval*2.2)));
+  reviews[current.id]={interval:Math.max(interval,1),count:old.count+1,due:Date.now()+(grade==='again'?10/1440:interval)*86400000,lastGrade:grade};
+  cardRevealed=false;cardPosition=0;mutate();render();
+ }));
+ document.querySelectorAll('[data-week]').forEach(b=>b.addEventListener('change',()=>{const i=Number(b.dataset.week);workspace.roadmapDone=workspace.roadmapDone||[];workspace.roadmapDone=b.checked?[...new Set([...workspace.roadmapDone,i])]:workspace.roadmapDone.filter(x=>x!==i);mutate();render()}));
+ document.querySelectorAll('[data-roadmodule]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.roadmodule;selectedModule=L(id)?id:'hemo';selectedLesson=-1;goto('lesson')}));
+
  document.querySelectorAll('[data-notebook-mode]').forEach(b=>b.addEventListener('click',()=>{notebookMode=b.dataset.notebookMode;goto('notes')}));
  document.querySelectorAll('[data-daily]').forEach(b=>b.addEventListener('click',()=>{dailyMode=b.dataset.daily;render()}));
  if($('dailyrefresh'))$('dailyrefresh').addEventListener('click',()=>{dailyOffsets[dailyMode]=(dailyOffsets[dailyMode]+1)%(dailyMode==='fact'?DAILY_FACTS.length:DAILY_JOKES.length);render()});
