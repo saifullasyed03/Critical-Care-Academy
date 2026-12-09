@@ -234,7 +234,7 @@ ${notebookMode==='chat'?`
 </div></div>`;
 }
 
-let studyTab='sim',simType='hemo',cardRevealed=false,cardPosition=0;
+let studyTab='sim',simType='hemo',cardRevealed=false,cardPosition=0,flashModule='';
 const simValues={hr:80,sv:70,svr:950,cvp:6,peep:8,vt:420,compliance:45,resistance:8,alpha:50,beta:50,preload:50,hco3:24,paco2:40,hb:12,sao2:97,pao2:90,oxygenCO:5,vo2:250,filling:55,stiffness:45,weight:75,urine:50,effluent:25,pump:75,vascular:70,volume:70};
 const ROADMAP=[
  ['Orientation & safety','ICU environment, assessments, escalation and handoff','sicu'],
@@ -252,8 +252,29 @@ const ROADMAP=[
  ['Consolidation & readiness','Review weaknesses, scenarios and practice questions','hemo']
 ];
 function flashDeck(){
- const all=bank();
- return all.map(x=>({id:'q-'+x.id,front:x.q[1],back:x.q[2][x.q[3]]+'\n\n'+x.q[4],module:x.q[0]}));
+ const qa=bank().map(x=>({id:'q-'+x.id,front:x.q[1],back:x.q[2][x.q[3]]+'\n\n'+x.q[4],module:x.q[0],origin:'Practice question'}));
+ const cards=[],seen=new Set(qa.map(x=>x.front.toLowerCase()));
+ const cleanText=x=>String(x||'').replace(/\s+/g,' ').trim();
+ const add=(id,module,front,back,origin)=>{
+   const answer=cleanText(back),prompt=cleanText(front),signature=prompt.toLowerCase();
+   if(answer.length<20||prompt.length<12||seen.has(signature))return;
+   seen.add(signature);cards.push({id,module,front:prompt,back:answer.slice(0,650),origin});
+ };
+ const stable=x=>{let h=2166136261;for(const char of x){h^=char.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+ for(const m of MODULES){
+   for(const lesson of getAllLessons(m)){
+     const base=m.id+'|'+lesson.title;
+     if(lesson.pearl)add('pearl-'+stable(base+'|pearl'),m.id,'What is the key clinical pearl from '+lesson.title+'?',lesson.pearl,'Lesson pearl');
+     if(lesson.trap)add('trap-'+stable(base+'|trap'),m.id,'What common clinical error should you avoid in '+lesson.title+'?',lesson.trap,'Common pitfall');
+     const sections=Array.isArray(lesson.body)?lesson.body:[];
+     sections.slice(0,4).forEach(([heading,body],i)=>{
+       if(cleanText(body).length<35)return;
+       const front='Explain '+heading.toLowerCase()+' in the context of '+lesson.title+'.';
+       add('lesson-'+stable(base+'|'+heading+'|'+i),m.id,front,body,'Lesson explanation');
+     });
+   }
+ }
+ return [...qa,...cards];
 }
 function dueFlashcards(){
  const reviews=workspace.flashcardReviews||{},now=Date.now();
@@ -351,12 +372,15 @@ function simulatorContent(){
  <p class="tiny muted">This is a qualitative response model, not a pharmacokinetic simulation, dosing recommendation or real prediction of clinical physiology.</p></div></div>`;
 }
 function flashcardsView(){
- const all=flashDeck(),reviews=workspace.flashcardReviews||{},due=dueFlashcards();
- const current=due[cardPosition%due.length];
- return `<div class="panel"><div class="meta"><div><h2>Smart flashcards</h2><p class="muted tiny">From the existing questions and your generated lesson bank. Answer, reveal and schedule your next review.</p></div><span class="tag">${due.length} due / ${all.length} total</span></div>
- ${current?`<div class="flashcard" role="group"><div class="eyebrow">${esc(L(current.module)?.title||'Critical Care')} · ${cardRevealed?'ANSWER':'QUESTION'}</div><p>${esc(cardRevealed?current.back:current.front)}</p></div>
- <div class="row">${cardRevealed?`<button class="btn secondary" data-cardgrade="again">Again (10 min)</button><button class="btn secondary" data-cardgrade="hard">Hard (1 day)</button><button class="btn" data-cardgrade="good">Got it</button>`:'<button class="btn" id="revealcard">Show answer and rationale →</button>'}</div>`: '<div class="empty">All caught up! Your next spaced-repetition review will appear when a card is due.</div>'}
- <p class="tiny muted">Simplified interval scheduling: getting a card right increases its review interval; missed cards return sooner. This is not a validated readiness score.</p></div>`;
+ const all=flashDeck(),filtered=all.filter(x=>!flashModule||x.module===flashModule),reviews=workspace.flashcardReviews||{};
+ const now=Date.now(),due=filtered.filter(c=>!reviews[c.id]||reviews[c.id].due<=now);
+ const current=due.length?due[cardPosition%due.length]:null;
+ const reviewCount=Object.keys(reviews).length;
+ return `<div class="panel"><div class="meta"><div><h2>Smart flashcards</h2><p class="muted tiny">Cards now come from the curriculum's key points, teaching sections, pitfalls, practice questions, and your saved lessons—not just 29 quiz questions.</p></div><span class="tag">${due.length} due / ${filtered.length} shown</span></div>
+ <div class="flash-filters"><label for="flashmodule">Review topic</label><select class="field" id="flashmodule"><option value="">All modules (${all.length})</option>${MODULES.map(m=>`<option value="${m.id}" ${flashModule===m.id?'selected':''}>${esc(m.title)} (${all.filter(x=>x.module===m.id).length})</option>`).join('')}</select><span class="tiny muted">${reviewCount} cards previously reviewed · ${all.length} in total</span></div>
+ ${current?`<div class="flashcard" role="group"><div class="eyebrow">${esc(L(current.module)?.title||'Critical Care')} · ${esc(current.origin||'')} · ${cardRevealed?'ANSWER':'QUESTION'}</div><p>${esc(cardRevealed?current.back:current.front)}</p></div>
+ <div class="row">${cardRevealed?`<button class="btn secondary" data-cardgrade="again">Again (10 min)</button><button class="btn secondary" data-cardgrade="hard">Hard (1 day)</button><button class="btn" data-cardgrade="good">Got it</button>`:'<button class="btn" id="revealcard">Show explanation →</button>'}</div>`:'<div class="empty">No cards currently due in this topic. Try another module or return when your next review is scheduled.</div>'}
+ <p class="tiny muted">Short recall prompts are generated directly from the existing lesson text; longer explanations may be abbreviated for mobile reading. Cards are scheduled from your own review ratings. AI-created lesson cards still require clinical verification.</p></div>`;
 }
 function roadmapView(){
  const done=workspace.roadmapDone||[];
@@ -434,9 +458,10 @@ function bindPage(){
  document.querySelectorAll('[data-studytab]').forEach(b=>b.addEventListener('click',()=>{studyTab=b.dataset.studytab;cardRevealed=false;cardPosition=0;render()}));
  document.querySelectorAll('[data-simtype]').forEach(b=>b.addEventListener('click',()=>{simType=b.dataset.simtype;render()}));
  document.querySelectorAll('[data-simslider]').forEach(b=>b.addEventListener('input',()=>{simValues[b.dataset.simslider]=Number(b.value);const scrolled=window.scrollY;render();window.scrollTo(0,scrolled);const newSlider=document.querySelector('[data-simslider="'+b.dataset.simslider+'"]');if(newSlider)newSlider.focus({preventScroll:true})}));
+ if($('flashmodule'))$('flashmodule').addEventListener('change',e=>{flashModule=e.target.value;cardPosition=0;cardRevealed=false;render()});
  on('revealcard',()=>{cardRevealed=true;render()});
  document.querySelectorAll('[data-cardgrade]').forEach(b=>b.addEventListener('click',()=>{
-  const due=dueFlashcards(),current=due[cardPosition%due.length];if(!current)return;
+  const due=dueFlashcards().filter(x=>!flashModule||x.module===flashModule),current=due[cardPosition%due.length];if(!current)return;
   const reviews=workspace.flashcardReviews=workspace.flashcardReviews||{},old=reviews[current.id]||{interval:1,count:0};
   const grade=b.dataset.cardgrade;
   const interval=grade==='again'?0:grade==='hard'?1:Math.min(90,Math.max(2,Math.round(old.interval*2.2)));
