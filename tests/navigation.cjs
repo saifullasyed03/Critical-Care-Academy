@@ -34,7 +34,7 @@ const fakeClient={
 w.supabase={createClient:()=>fakeClient};
 w.Audio=class{play(){return Promise.resolve()} pause(){} load(){} removeAttribute(){}};
 const errorMessages=[];w.addEventListener('error',e=>errorMessages.push(String(e.error?.message||e.message)));
-for(const file of ['content.js','pharmacology.js','pharmacology-extra.js','audio-reader.js','app.js']){
+for(const file of ['content.js','lesson-companions.js','pharmacology.js','pharmacology-extra.js','audio-reader.js','app.js']){
  const script=d.createElement('script');script.textContent=fs.readFileSync(file,'utf8')+'\n//# sourceURL='+file;d.head.appendChild(script);
 }
 const tick=()=>new Promise(resolve=>setTimeout(resolve,2));
@@ -63,6 +63,29 @@ function change(selector,value,label){
  click('#resume','Resume Learning');
  assert.ok(d.querySelector('.audio-lesson'),'Resume Learning opens lesson with audio reader');
  assert.ok(d.querySelector('#audio-play'),'Audio reader has play control');
+ assert.ok(d.querySelector('.analogy-highlight'),'Lesson includes a memorable analogy');
+ assert.ok(d.querySelector('.beginner-example'),'Lesson includes a worked example');
+ assert.ok(d.querySelector('.lesson-glossary'),'Lesson includes measurement and acronym definitions');
+ assert.ok(d.querySelectorAll('.glossary-item').length>=4,'Lesson has multiple glossary terms');
+ // Switching into Ask Academy and back should restore lesson, scroll position and draft notes.
+ Object.defineProperty(w,'scrollY',{value:620,writable:true,configurable:true});
+ w.scrollTo=(x,y)=>{w.scrollY=typeof x==='object'?(x.top||0):y};
+ d.querySelector('#lessonnotes').value='My unsaved thinking about pressure and flow';
+ d.querySelector('#lessonnotes').dispatchEvent(new w.Event('input',{bubbles:true}));
+ click('#lessonask','Ask Academy from inside a lesson');
+ assert.ok(d.querySelector('#returnreading'),'Notebook has Return to lesson action');
+ assert.ok(d.querySelector('#headerreading'),'Header has Return to lesson action');
+ click('#returnreading','Return to exact lesson position');
+ assert.ok(d.querySelector('.audio-lesson'),'Lesson still has audio controls');
+ assert.ok(d.querySelector('#lessonnotes')?.value.includes('unsaved thinking'),'Draft note preserved across tabs');
+ await tick();await tick();
+ assert.equal(w.scrollY,620,'Lesson returns to the same reading position');
+ // Run a second round trip through regular bottom navigation.
+ click('[data-view="notes"]','Switch back to Notebook');
+ click('#headerreading','Return via header shortcut');
+ await tick();await tick();
+ assert.ok(d.querySelector('.lesson-glossary'),'Lesson still has glossary after return');
+
  click('#audio-pause','Unstarted audio pause button');
  click('#audio-stop','Unstarted audio stop button');
  change('#audio-rate','1.15','Adjust narration speed');
@@ -168,6 +191,11 @@ function change(selector,value,label){
   for(let i=0;i<lessonCount;i++){
    click('[data-lesson="'+i+'"]','Module '+moduleId+' lesson '+i);
    assert.ok(d.querySelector('.audio-lesson'),'Each lesson has a functional audio reader UI');
+   assert.ok(d.querySelector('.beginner-companion'),'Every lesson has plain-language help');
+   assert.ok(d.querySelector('.analogy-highlight'),'Every built-in lesson includes an analogy');
+   assert.ok(d.querySelector('.beginner-example'),'Every built-in lesson includes a worked example');
+   assert.ok(d.querySelectorAll('.glossary-item').length>=1,'Every built-in lesson has terminology definitions');
+
    lessonsChecked++;
    click('#moduleback','Return from module '+moduleId+' lesson '+i);
   }
@@ -182,6 +210,6 @@ function change(selector,value,label){
   click('[data-pharmselect="'+id+'"]','Medication profile '+id);
   assert.ok(d.querySelector('.pharm-sections'),'Drug '+id+' includes structured mechanism and monitoring content');
  }
- console.log('DOM integration: PASS. Resume Learning, all '+lessonsChecked+' built-in lessons, all 65 drug profiles, audio event binding, nine simulators, flashcards, AI lesson builder, chat, local persistence, navigation and profile.');
+ console.log('DOM integration: PASS. Reading position restoration, plain-language companions, all '+lessonsChecked+' built-in lessons, all 65 drug profiles, audio event binding, nine simulators, flashcards, AI lesson builder, chat, local persistence, navigation and profile.');
  dom.window.close();
 })().catch(e=>{console.error(e.stack||e);dom.window.close();process.exitCode=1});
