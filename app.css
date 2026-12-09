@@ -637,3 +637,91 @@ html[data-theme="dark"] .sim-explain {background:#0c2230}
  .sim-explain-grid>div {padding:12px}
  .flash-answer-form .row .btn {flex:1 1 150px}
 }
+
+
+/* v14: tactile continuous range sliders, consistent iconography and pharmacology learning */
+.sim-control input[type="range"] {
+  display:block;width:100%;height:34px;min-height:34px;margin:5px 0;
+  appearance:none;-webkit-appearance:none;background:transparent;cursor:grab;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+.sim-control input[type="range"]:active {cursor:grabbing}
+.sim-control input[type="range"]::-webkit-slider-runnable-track {
+  height:10px;border-radius:999px;background:linear-gradient(90deg,#176e83,#25ddda);
+  border:1px solid var(--edge);
+}
+.sim-control input[type="range"]::-webkit-slider-thumb {
+  appearance:none;-webkit-appearance:none;width:27px;height:27px;border-radius:50%;
+  background:#f4ffff;border:4px solid #13b8bf;box-shadow:0 2px 7px #001f3a66;
+  margin-top:-9px;
+}
+.sim-control input[type="range"]::-moz-range-track {
+  height:10px;border-radius:999px;background:linear-gradient(90deg,#176e83,#25ddda);
+  border:1px solid var(--edge);
+}
+.sim-control input[type="range"]::-moz-range-thumb {
+  width:21px;height:21px;border-radius:50%;background:#f4ffff;border:4px solid #13b8bf;
+}
+.sim-control input[type="range"]:focus-visible {outline:2px solid var(--teal);outline-offset:2px}
+.sim-layout .sim-control {min-width:0}
+.drug-monitor {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.drug-comparison {border:1px solid var(--edge);border-radius:13px;padding:12px;background:var(--light)}
+.drug-monitor-head {display:flex;justify-content:space-between;align-items:center;gap:9px;font-size:12px;margin-bottom:9px}
+.drug-monitor-head span {color:var(--teal);font-weight:800;font-size:12px;font-variant-numeric:tabular-nums}
+.drug-monitor-track {display:grid;grid-template-columns:43px 1fr 46px;gap:7px;align-items:center;margin:7px 0}
+.drug-monitor-track label {color:var(--muted);font-size:9px;letter-spacing:.05em;font-weight:800}
+.drug-monitor-track strong {font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.drug-meter {height:9px;background:#a2bcc033;border-radius:99px;overflow:hidden}
+.drug-meter i {display:block;height:100%;border-radius:99px;background:#779faa}
+.drug-monitor-track.after .drug-meter i {background:#17d5cc}
+.drug-monitor-track.after strong {color:var(--teal)}
+.drug-use-explainer {padding:16px;margin:17px 0;border:1px solid var(--edge);border-radius:14px;background:var(--paper)}
+.drug-use-explainer h3 {font-size:17px;margin:0 0 10px}
+.drug-use-explainer h4 {font-size:12px;margin:14px 0 4px}
+.drug-use-explainer p {font-size:12px;line-height:1.65;margin:0 0 9px}
+.drug-use-explainer .btn {margin-top:10px}
+.pharm-library {display:grid;gap:14px}
+.pharm-head {padding:24px}
+.pharm-head h2 {font-size:26px;margin:5px 0 9px}
+.pharm-head p {max-width:830px;color:var(--muted);line-height:1.6}
+.pharm-head .tool-tabs {margin-top:13px}
+.pharm-workspace {display:grid;grid-template-columns:minmax(200px,.75fr) minmax(0,1.55fr);gap:14px;align-items:start}
+.pharm-sidebar,.pharm-detail {padding:20px;min-width:0}
+.pharm-sidebar>label {font-size:13px;font-weight:700;display:block;margin-bottom:10px}
+.pharm-sidebar>input {width:100%;box-sizing:border-box}
+.pharm-categories {display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.pharm-categories button {font-size:11px}
+.pharm-druglist {display:grid;max-height:660px;overflow-y:auto;gap:5px}
+.pharm-druglist button {border:1px solid transparent;color:var(--ink);background:transparent;border-radius:11px;text-align:left;display:grid;gap:4px;padding:10px 12px;cursor:pointer}
+.pharm-druglist button small {font-size:11px;color:var(--muted)}
+.pharm-druglist button.active,.pharm-druglist button:hover {border-color:var(--teal);background:var(--light)}
+.pharm-detail>.meta {margin-bottom:16px}
+.pharm-detail h2 {font-size:27px;margin:4px 0}
+.pharm-sections {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pharm-sections section {padding:15px;border-radius:13px;border:1px solid var(--edge);background:var(--light)}
+.pharm-sections section h3 {font-size:13px;margin:0 0 8px}
+.pharm-sections section p {font-size:12px;margin:0;line-height:1.7;white-space:pre-wrap}
+.pharm-sections section small {font-size:10px;color:var(--muted)}
+.pharm-sources {border-top:1px solid var(--edge);margin-top:20px;padding-top:14px;display:grid;gap:9px}
+.pharm-sources b {font-size:13px}
+.pharm-sources a {font-size:12px;color:var(--teal);overflow-wrap:anywhere}
+.pharm-quiz {display:grid;gap:13px}
+.pharm-quiz h3 {margin:0}
+.pharm-quiz .pharm-prompt {font-size:20px;line-height:1.5}
+.pharm-quiz .pharm-answer {border:1px solid var(--edge);padding:16px;border-radius:14px;background:var(--light)}
+.pharm-quiz .pharm-answer p {white-space:pre-wrap;line-height:1.75}
+.pharm-quiz .row {display:flex;flex-wrap:wrap;gap:9px}
+.mobilebar button b {display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1;font-weight:400;height:23px;min-height:23px}
+@media(max-width:900px) {.pharm-workspace {grid-template-columns:1fr}.pharm-druglist {max-height:210px;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}}
+@media(max-width:650px) {
+ .drug-monitor {grid-template-columns:1fr}
+ .pharm-workspace {gap:9px}
+ .pharm-head,.pharm-sidebar,.pharm-detail {padding:15px}
+ .pharm-detail h2 {font-size:22px}
+ .pharm-sections {grid-template-columns:1fr}
+ .pharm-druglist {max-height:225px}
+ .pharm-quiz .pharm-prompt {font-size:17px}
+ .mobilebar {justify-content:space-around}
+ .mobilebar button {flex:1;min-width:0;padding:5px 2px;font-size:9px;gap:4px}
+ .mobilebar button b {font-size:18px}
+}
