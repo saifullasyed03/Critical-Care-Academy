@@ -234,7 +234,7 @@ ${notebookMode==='chat'?`
 </div></div>`;
 }
 
-let studyTab='sim',simType='hemo',cardRevealed=false,cardPosition=0,flashModule='';
+let studyTab='sim',simType='hemo',cardRevealed=false,cardPosition=0,flashModule='',flashCardId='',flashPrompt='',flashAnswer='',flashFeedback=null,flashBusy=false,flashError='';
 const simValues={hr:80,sv:70,svr:950,cvp:6,peep:8,vt:420,compliance:45,resistance:8,alpha:50,beta:50,preload:50,hco3:24,paco2:40,hb:12,sao2:97,pao2:90,oxygenCO:5,vo2:250,filling:55,stiffness:45,weight:75,urine:50,effluent:25,pump:75,vascular:70,volume:70};
 const ROADMAP=[
  ['Orientation & safety','ICU environment, assessments, escalation and handoff','sicu'],
@@ -371,16 +371,43 @@ function simulatorContent(){
  <div class="callout"><b>Why this changes</b><p>In this educational model, increasing vascular tone increases resistance and MAP, whereas beta-like cardiac stimulation increases modeled forward flow. Increasing filling raises stroke volume with diminishing returns. Actual vasoactive medicines have different receptor profiles, nonlinear effects, and patient-specific interactions.</p></div>
  <p class="tiny muted">This is a qualitative response model, not a pharmacokinetic simulation, dosing recommendation or real prediction of clinical physiology.</p></div></div>`;
 }
+function activeFlashcard(){
+ const all=flashDeck(),reviews=workspace.flashcardReviews||{},visible=all.filter(x=>!flashModule||x.module===flashModule);
+ const due=visible.filter(c=>!reviews[c.id]||reviews[c.id].due<=Date.now());
+ const selected=flashCardId?visible.find(x=>x.id===flashCardId):null;
+ return {all,due,current:selected||due[cardPosition%Math.max(1,due.length)]||null};
+}
+function recordFlashReview(card,grade,feedback=null){
+ const reviews=workspace.flashcardReviews=workspace.flashcardReviews||{},old=reviews[card.id]||{interval:1,count:0};
+ const interval=grade==='again'?0:grade==='hard'?1:Math.min(90,Math.max(2,Math.round((old.interval||1)*2.2)));
+ reviews[card.id]={
+  ...old,interval:Math.max(1,interval),count:(old.count||0)+1,
+  due:Date.now()+(grade==='again'?10/1440:interval)*86400000,lastGrade:grade,
+  missCount:(old.missCount||0)+(grade==='again'?1:0),
+  reframe:grade==='good'?'':(feedback?.alternativeQuestion||old.reframe||'').slice(0,450),
+  misconception:grade==='good'?'':(feedback?.misconception||old.misconception||'').slice(0,300)
+ };
+ mutate();
+}
 function flashcardsView(){
- const all=flashDeck(),filtered=all.filter(x=>!flashModule||x.module===flashModule),reviews=workspace.flashcardReviews||{};
- const now=Date.now(),due=filtered.filter(c=>!reviews[c.id]||reviews[c.id].due<=now);
- const current=due.length?due[cardPosition%due.length]:null;
- const reviewCount=Object.keys(reviews).length;
- return `<div class="panel"><div class="meta"><div><h2>Smart flashcards</h2><p class="muted tiny">Cards now come from the curriculum's key points, teaching sections, pitfalls, practice questions, and your saved lessons—not just 29 quiz questions.</p></div><span class="tag">${due.length} due / ${filtered.length} shown</span></div>
- <div class="flash-filters"><label for="flashmodule">Review topic</label><select class="field" id="flashmodule"><option value="">All modules (${all.length})</option>${MODULES.map(m=>`<option value="${m.id}" ${flashModule===m.id?'selected':''}>${esc(m.title)} (${all.filter(x=>x.module===m.id).length})</option>`).join('')}</select><span class="tiny muted">${reviewCount} cards previously reviewed · ${all.length} in total</span></div>
- ${current?`<div class="flashcard" role="group"><div class="eyebrow">${esc(L(current.module)?.title||'Critical Care')} · ${esc(current.origin||'')} · ${cardRevealed?'ANSWER':'QUESTION'}</div><p>${esc(cardRevealed?current.back:current.front)}</p></div>
- <div class="row">${cardRevealed?`<button class="btn secondary" data-cardgrade="again">Again (10 min)</button><button class="btn secondary" data-cardgrade="hard">Hard (1 day)</button><button class="btn" data-cardgrade="good">Got it</button>`:'<button class="btn" id="revealcard">Show explanation →</button>'}</div>`:'<div class="empty">No cards currently due in this topic. Try another module or return when your next review is scheduled.</div>'}
- <p class="tiny muted">Short recall prompts are generated directly from the existing lesson text; longer explanations may be abbreviated for mobile reading. Cards are scheduled from your own review ratings. AI-created lesson cards still require clinical verification.</p></div>`;
+ const {all,due,current}=activeFlashcard(),reviews=workspace.flashcardReviews||{},reviewCount=Object.keys(reviews).length;
+ const base=current?(flashPrompt||reviews[current.id]?.reframe||current.front):'';
+ const done=flashFeedback?.verdict==='correct',weak=flashFeedback&&flashFeedback.verdict!=='correct';
+ return `<div class="panel"><div class="meta"><div><h2>Adaptive flashcards</h2><p class="muted tiny">Answer in your own words. The AI identifies gaps, explains why, and asks a new question when you miss a concept.</p></div><span class="tag">${due.length} due · ${all.length} total</span></div>
+ <div class="flash-filters"><label for="flashmodule">Review topic</label><select class="field" id="flashmodule"><option value="">All modules (${all.length})</option>${MODULES.map(m=>`<option value="${m.id}" ${flashModule===m.id?'selected':''}>${esc(m.title)} (${all.filter(x=>x.module===m.id).length})</option>`).join('')}</select><span class="tiny muted">${reviewCount} cards reviewed · Missed concepts return sooner</span></div>
+ ${current?`<div class="flashcard flash-active" role="group"><div class="eyebrow">${esc(L(current.module)?.title||'Critical Care')} · ${esc(current.origin||'')} · ACTIVE RECALL</div><p>${esc(base)}</p></div>
+ ${!flashFeedback?`<form id="flashanswerform" class="flash-answer-form"><label for="flashanswer">Explain your reasoning</label><textarea id="flashanswer" class="field fieldarea" rows="4" minlength="2" maxlength="1600" placeholder="Type your explanation or reasoning here…" required ${flashBusy?'disabled':''}>${esc(flashAnswer)}</textarea><div class="row"><button class="btn" type="submit" ${flashBusy?'disabled':''}>${flashBusy?'Evaluating your reasoning…':'Check my answer ✦'}</button><button class="btn secondary" type="button" id="revealcard" ${flashBusy?'disabled':''}>Show answer / manual review</button></div></form>`:`
+ <div class="flash-result ${done?'is-correct':weak?'needs-work':'manual'}" aria-live="polite"><div class="meta"><strong>${flashFeedback.verdict==='correct'?'✓ Correct reasoning':flashFeedback.verdict==='partial'?'◐ Partly correct':flashFeedback.verdict==='incorrect'?'↻ Review this concept':'Reference explanation'}</strong><span class="tag">${flashFeedback.verdict==='manual'?'Self-assessment':'Personalized feedback'}</span></div>
+ <p>${esc(flashFeedback.feedback||'')}</p><h3>${flashFeedback.verdict==='manual'?'Study the explanation':'Why the reasoning works'}</h3><p>${esc(flashFeedback.explanation||current.back)}</p>
+ ${flashFeedback.misconception?`<p><b>Specific misconception:</b> ${esc(flashFeedback.misconception)}</p>`:''}
+ ${weak&&flashFeedback.hint?`<p class="tiny muted"><b>Hint for another attempt:</b> ${esc(flashFeedback.hint)}</p>`:''}
+ </div>
+ <div class="row">${flashFeedback.verdict==='manual'? `<button class="btn secondary" data-cardgrade="again">Didn't know it</button><button class="btn secondary" data-cardgrade="hard">Partly knew it</button><button class="btn" data-cardgrade="good">Knew it</button>`:
+ weak?`<button class="btn" id="flashretry">Try a different question ↻</button><button class="btn secondary" id="flashnext">Next concept →</button>`:
+ `<button class="btn" id="flashnext">Next concept →</button>`}</div>`}
+ ${flashError?`<div class="error" role="alert">${esc(flashError)} You can use manual review if the AI is unavailable.</div>`:''}
+ `:'<div class="empty">No cards due in this topic. Try another module or return when your next review is scheduled.</div>'}
+ <p class="tiny muted">AI feedback may be mistaken. Verify important medical explanations against trusted references and hospital protocols. The cards track your performance; they are not a clinical competency assessment.</p></div>`;
 }
 function roadmapView(){
  const done=workspace.roadmapDone||[];
@@ -458,16 +485,46 @@ function bindPage(){
  document.querySelectorAll('[data-studytab]').forEach(b=>b.addEventListener('click',()=>{studyTab=b.dataset.studytab;cardRevealed=false;cardPosition=0;render()}));
  document.querySelectorAll('[data-simtype]').forEach(b=>b.addEventListener('click',()=>{simType=b.dataset.simtype;render()}));
  document.querySelectorAll('[data-simslider]').forEach(b=>b.addEventListener('input',()=>{simValues[b.dataset.simslider]=Number(b.value);const scrolled=window.scrollY;render();window.scrollTo(0,scrolled);const newSlider=document.querySelector('[data-simslider="'+b.dataset.simslider+'"]');if(newSlider)newSlider.focus({preventScroll:true})}));
- if($('flashmodule'))$('flashmodule').addEventListener('change',e=>{flashModule=e.target.value;cardPosition=0;cardRevealed=false;render()});
- on('revealcard',()=>{cardRevealed=true;render()});
- document.querySelectorAll('[data-cardgrade]').forEach(b=>b.addEventListener('click',()=>{
-  const due=dueFlashcards().filter(x=>!flashModule||x.module===flashModule),current=due[cardPosition%due.length];if(!current)return;
-  const reviews=workspace.flashcardReviews=workspace.flashcardReviews||{},old=reviews[current.id]||{interval:1,count:0};
-  const grade=b.dataset.cardgrade;
-  const interval=grade==='again'?0:grade==='hard'?1:Math.min(90,Math.max(2,Math.round(old.interval*2.2)));
-  reviews[current.id]={interval:Math.max(interval,1),count:old.count+1,due:Date.now()+(grade==='again'?10/1440:interval)*86400000,lastGrade:grade};
-  cardRevealed=false;cardPosition=0;mutate();render();
- }));
+ if($('flashmodule'))$('flashmodule').addEventListener('change',e=>{flashModule=e.target.value;cardPosition=0;cardRevealed=false;flashCardId='';flashPrompt='';flashAnswer='';flashFeedback=null;flashError='';render()});
+if($('flashanswer'))$('flashanswer').addEventListener('input',e=>{flashAnswer=e.target.value});
+function nextFlash(){
+ flashCardId='';flashPrompt='';flashAnswer='';flashFeedback=null;flashError='';cardRevealed=false;cardPosition=0;render();
+}
+if($('flashanswerform'))$('flashanswerform').addEventListener('submit',async e=>{
+ e.preventDefault();if(flashBusy||flashFeedback)return;
+ const {current}=activeFlashcard();if(!current)return;
+ const answer=$('flashanswer').value.trim();if(answer.length<2)return;
+ const question=flashPrompt||(workspace.flashcardReviews||{})[current.id]?.reframe||current.front;
+ flashCardId=current.id;flashAnswer=answer;flashBusy=true;flashError='';render();
+ try{
+  const prior=(workspace.flashcardReviews||{})[current.id]?.misconception||'';
+  const {data,error}=await client.functions.invoke('evaluate-flashcard',{body:{question,reference:current.back,response:answer,topic:L(current.module)?.title||'',priorMistake:prior}});
+  if(error){
+   let msg=error.message||'AI evaluation unavailable';
+   try{const d=await error.context?.json?.();if(d?.error)msg=d.error}catch{}
+   throw new Error(msg);
+  }
+  if(!data||!['correct','partial','incorrect'].includes(data.verdict))throw new Error('No valid evaluation returned');
+  flashFeedback=data;
+  const grade=data.verdict==='correct'?'good':data.verdict==='partial'?'hard':'again';
+  recordFlashReview(current,grade,data);
+ }catch(err){flashError=err.message||'AI evaluation could not finish'}
+ finally{flashBusy=false;render()}
+});
+on('revealcard',()=>{
+ const {current}=activeFlashcard();if(!current)return;
+ flashCardId=current.id;flashFeedback={verdict:'manual',feedback:'Compare your answer to the explanation, then choose how well you understood it.',explanation:current.back};flashError='';render();
+});
+on('flashretry',()=>{
+ const {current}=activeFlashcard();if(!current)return;
+ flashCardId=current.id;flashPrompt=flashFeedback?.alternativeQuestion||'Apply this concept to a different ICU scenario: '+current.front;
+ flashFeedback=null;flashAnswer='';flashError='';render();
+});
+on('flashnext',nextFlash);
+document.querySelectorAll('[data-cardgrade]').forEach(b=>b.addEventListener('click',()=>{
+ const {current}=activeFlashcard();if(!current)return;
+ recordFlashReview(current,b.dataset.cardgrade);nextFlash();
+}));
  document.querySelectorAll('[data-week]').forEach(b=>b.addEventListener('change',()=>{const i=Number(b.dataset.week);workspace.roadmapDone=workspace.roadmapDone||[];workspace.roadmapDone=b.checked?[...new Set([...workspace.roadmapDone,i])]:workspace.roadmapDone.filter(x=>x!==i);mutate();render()}));
  document.querySelectorAll('[data-roadmodule]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.roadmodule;selectedModule=L(id)?id:'hemo';selectedLesson=-1;goto('lesson')}));
  document.querySelectorAll('[data-atlaslesson]').forEach(b=>b.addEventListener('click',()=>{selectedModule=b.dataset.atlaslesson;selectedLesson=-1;goto('lesson')}));
