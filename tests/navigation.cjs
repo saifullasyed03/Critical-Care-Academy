@@ -24,7 +24,12 @@ const fakeClient={
   select:()=>({eq:()=>({maybeSingle:async()=>({data:null,error:null})})}),
   upsert:async()=>({error:null})
  }),
- functions:{invoke:async()=>({data:{answer:'Educational demo'},error:null})}
+ functions:{invoke:async(name,payload)=>{
+  if(name==='evaluate-flashcard')return {data:{verdict:'incorrect',feedback:'The response missed the critical pressure-versus-flow relationship.',explanation:'Pressure depends on cardiac output and vascular resistance. A higher pressure does not guarantee stronger perfusion.',alternativeQuestion:'What can raise arterial pressure without improving cardiac output?',misconception:'Pressure does not by itself prove adequate cardiac output.',hint:'Think about the contribution of systemic vascular resistance.'},error:null};
+  if(name==='generate-lesson'&&payload?.body?.mode==='lesson')return {data:{lesson:{title:'Generated Study Lesson',summary:'Test lesson overview',body:'This example explains blood flow and vascular resistance.',diagram:null,questions:[{question:'What contributes to MAP?',options:['Only heart rate','CO and SVR','Only hemoglobin','Only sodium'],correctIndex:1,rationale:'Both flow and resistance contribute to arterial pressure.'}]}},error:null};
+  if(name==='generate-lesson'&&payload?.body?.mode==='answer')return {data:{answer:'Cardiac output and vascular resistance both influence mean arterial pressure.'},error:null};
+  return {data:{answer:'Educational demo'},error:null};
+ }}
 };
 w.supabase={createClient:()=>fakeClient};
 w.Audio=class{play(){return Promise.resolve()} pause(){} load(){} removeAttribute(){}};
@@ -67,6 +72,7 @@ function change(selector,value,label){
  click('#moduleback','Back to module overview');
  click('[data-lesson="0"]','Open lesson from module overview');
  click('#completelesson','Mark lesson complete');
+ assert.ok(JSON.parse(w.localStorage.getItem('cca-test-user')).completed.length>=1,'Completing a lesson saves locally');
  click('#savenotes','Save personal notes');
  click('[data-view="modules"]','Modules from sidebar');
  click('[data-module]','Enter a study module');
@@ -74,6 +80,18 @@ function change(selector,value,label){
  click('[data-choice="0"]','Select practice answer');
  click('#nextquestion','Next practice question');
  click('[data-view="studytools"]','Open study tools');
+ click('[data-studytab="cards"]','Open flashcard review');
+ const answer=d.querySelector('#flashanswer');assert.ok(answer,'Flashcard answer form visible');
+ answer.value='This seems related to pressure and flow';
+ d.querySelector('#flashanswerform').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+ await tick();await tick();
+ healthy('Flashcard AI evaluation');
+ assert.ok(d.querySelector('.flash-result')||d.querySelector('.error'),'Flashcard AI response rendered');
+ if(d.querySelector('#flashretry'))click('#flashretry','Adaptive rephrased retry');
+ click('[data-studytab="roadmap"]','Open weekly roadmap');
+ const week=d.querySelector('[data-week="0"]');assert.ok(week);week.checked=true;week.dispatchEvent(new w.Event('change',{bubbles:true}));
+ healthy('Save study-roadmap progress');
+ assert.ok(JSON.parse(w.localStorage.getItem('cca-test-user')).roadmapDone.includes(0));
  for(const id of ['sim','visuals','cards','roadmap','analytics']){
   click('[data-studytab="'+id+'"]','Study tab '+id);
  }
@@ -95,7 +113,26 @@ function change(selector,value,label){
  click('[data-pharmgroup]','Filter pharm category');
  click('[data-view="notes"]','Notebook');
  click('[data-nbmode="chat"]','Notebook chat');
+ const chatInput=d.querySelector('#chatinput');chatInput.value='Explain the relationship between cardiac output and SVR.';
+ d.querySelector('#chatform').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+ await tick();await tick();
+ healthy('Ask Academy mock AI response');
+ assert.ok(d.querySelector('#chatthread')?.textContent.includes('Cardiac output'),'Ask Academy answer rendered');
+
  click('[data-nbmode="lesson"]','Notebook lesson builder');
+ const lessonPrompt=d.querySelector('#aiprompt');
+ assert.ok(lessonPrompt,'Lesson builder prompt is available');
+ lessonPrompt.value='Teach cardiac output and afterload';
+ d.querySelector('#aiform').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+ await tick();await tick();
+ healthy('Generate AI lesson mock');
+ assert.ok(d.querySelector('#aibody'),'Editable generated lesson body visible');
+ click('#aisave','Save generated lesson and quiz');
+ healthy('Save generated lesson');
+ const saved=JSON.parse(w.localStorage.getItem('cca-test-user'));
+ assert.ok(saved.custom.some(l=>l.title==='Generated Study Lesson'),'Generated lesson persisted locally');
+ assert.ok(saved.customQuestions.length>=1,'Generated questions persisted locally');
+
  click('[data-view="settings"]','Profile and settings');
  click('[data-view="home"]','Dashboard navigation');
  click('#resume','Resume Learning after other navigation');
