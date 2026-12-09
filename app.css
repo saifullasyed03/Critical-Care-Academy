@@ -873,3 +873,47 @@ html[data-theme="dark"] .audio-lesson {background:linear-gradient(135deg,#102b3a
  .reading-return .btn {width:100%}
  .return-reading-header {padding:7px 10px;font-size:11px}
 }
+
+
+/* v23: approachable, analogy-rich lesson teaching */
+.beginner-companion {
+ display:grid;gap:15px;margin:20px 0 24px;padding:20px;border-radius:19px;
+ border:1px solid var(--edge);background:var(--paper);
+}
+.beginner-companion>h3 {font-size:21px;margin:0}
+.beginner-companion>p {font-size:14px;line-height:1.8;margin:0}
+.analogy-highlight,.beginner-example,.beginner-bedside {
+ border:1px solid var(--edge);border-radius:15px;padding:16px 18px;background:var(--light);
+}
+.analogy-highlight {border-left:4px solid #35b5af}
+.beginner-example {border-left:4px solid #c9a05b}
+.beginner-bedside {border-left:4px solid #7e99c7}
+.analogy-highlight h4,.beginner-example h4,.beginner-bedside h4 {
+ margin:5px 0 9px;font-size:16px
+}
+.analogy-highlight p,.beginner-example p,.beginner-bedside p {font-size:14px;line-height:1.85;margin:0}
+.lesson-glossary {padding:15px;border:1px solid var(--edge);border-radius:15px}
+.lesson-glossary>summary {cursor:pointer;font-size:14px;font-weight:800}
+.lesson-glossary>p {margin:9px 0;font-size:12px}
+.glossary-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}
+.glossary-item {border:1px solid var(--edge);border-radius:12px;min-width:0}
+.glossary-item summary {padding:10px 12px;cursor:pointer;display:flex;align-items:center;gap:9px;min-width:0;list-style:none}
+.glossary-item summary::-webkit-details-marker{display:none}
+.glossary-item summary::after {content:'+';margin-left:auto;color:var(--teal);font-weight:800}
+.glossary-item[open] summary::after {content:'−'}
+.glossary-item summary b {color:var(--teal);font-size:13px;flex-shrink:0}
+.glossary-item summary span {font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.glossary-item p {padding:0 12px 12px;font-size:12px;line-height:1.7;margin:0}
+.glossary-item small {display:block;margin-top:6px;color:var(--muted);font-size:11px}
+html[data-theme="dark"] .beginner-companion {background:#0d2533}
+html[data-theme="dark"] .analogy-highlight,html[data-theme="dark"] .beginner-example,html[data-theme="dark"] .beginner-bedside {background:#133a46}
+@media(prefers-color-scheme:dark) {
+ html[data-theme="auto"] .beginner-companion {background:#0d2533}
+ html[data-theme="auto"] .analogy-highlight,html[data-theme="auto"] .beginner-example,html[data-theme="auto"] .beginner-bedside {background:#133a46}
+}
+@media(max-width:700px) {
+ .beginner-companion {padding:13px}
+ .beginner-companion>h3 {font-size:19px}
+ .glossary-grid {grid-template-columns:1fr}
+ .analogy-highlight,.beginner-example,.beginner-bedside {padding:13px}
+}
