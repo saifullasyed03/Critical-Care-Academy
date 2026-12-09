@@ -1,5 +1,5 @@
 {
-  "version": "19",
+  "version": "20",
   "released": "2026-12-09",
-  "description": "Fix iPhone stuck up-to-date modal with dismissible toast"
+  "description": "Fix Resume Learning audio event handler, strengthen browser navigation and save-progress regression tests"
 }
