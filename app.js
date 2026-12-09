@@ -596,7 +596,12 @@ function bindPage(){
  document.querySelectorAll('[data-studytab]').forEach(b=>b.addEventListener('click',()=>{studyTab=b.dataset.studytab;cardRevealed=false;cardPosition=0;render()}));
  document.querySelectorAll('[data-simtype]').forEach(b=>b.addEventListener('click',()=>{simType=b.dataset.simtype;render()}));
  if($('drugselect'))$('drugselect').addEventListener('change',e=>{drugChoice=e.target.value;render()});
- document.querySelectorAll('[data-drugreference]').forEach(b=>b.addEventListener('click',()=>{pharmSelected=b.dataset.drugreference;pharmMode='library';goto('pharmacology')}));
+ const pageRoot=$('page');
+ if(pageRoot)pageRoot.addEventListener('click',e=>{
+  const b=e.target.closest?.('[data-drugreference]');
+  if(!b)return;
+  pharmSelected=b.dataset.drugreference;pharmMode='library';goto('pharmacology');
+ });
 
  on('resetmed',()=>{drugChoice='norepinephrine';Object.assign(simValues,{drugIntensity:45,hr:80,sv:70,svr:950,cvp:6});render()});
  document.querySelectorAll('[data-simslider]').forEach(b=>{
