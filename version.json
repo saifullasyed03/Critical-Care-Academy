@@ -1,5 +1,5 @@
 {
-  "version": "18",
+  "version": "19",
   "released": "2026-12-09",
-  "description": "Visible app version and a manual Check for Updates control"
+  "description": "Fix iPhone stuck up-to-date modal with dismissible toast"
 }
