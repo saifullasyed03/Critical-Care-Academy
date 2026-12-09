@@ -710,6 +710,7 @@ for(const entry of PHARM_EXTRA){
  if(!PHARM_LIBRARY.some(existing=>existing.id===entry.id)){
   // Official searchable label library, rather than an invented product-specific set ID.
   entry.url="https://dailymed.nlm.nih.gov/dailymed/";
+  entry.referenceType="general";
   PHARM_LIBRARY.push(entry);
  }
 }
