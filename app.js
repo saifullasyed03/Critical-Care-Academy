@@ -194,7 +194,7 @@ ${notebookMode==='chat'?`
   <div class="formrow"><label for="aimodule">Module</label><select class="field" id="aimodule">${MODULES.map(m=>`<option value="${m.id}" ${aiDraft?.module===m.id?'selected':''}>${esc(m.title)}</option>`).join('')}</select></div>
   <div class="material-upload panel" style="margin:12px 0">
     <b>📷 Turn a photo or document into a lesson</b><p class="tiny muted">Snap a photo of handwritten notes, or choose a PDF, Word file, or PowerPoint. Review transcription before building a lesson.</p>
-    <div class="row"><label class="capture-label btn secondary sm" for="studycamera">📸 Take photo</label><input type="file" id="studycamera" accept="image/*" capture="environment" style="display:none"/><span class="muted tiny">Or select a file below</span></div><input type="file" id="studyfile" class="field" accept="image/jpeg,image/png,image/webp,application/pdf,.docx,.pptx,.txt" />
+    <div class="row"><label class="capture-label btn secondary sm" for="studycamera">📸 Take photo</label><input type="file" id="studycamera" accept="image/*" capture="environment" style="display:none"/><span class="muted tiny">Or select a file below</span></div><input type="file" id="studyfile" class="field" accept="image/*,application/pdf,.docx,.pptx,.txt" />
     <p class="tiny muted" id="sourcestatus" aria-live="polite">${esc(aiSourceStatus||'Remove patient-identifying information before uploading.')}</p>
     ${aiSourceText?'<div class="source-preview"><label for="sourcetext"><b>Extracted notes from '+esc(aiSourceName)+'</b> — edit anything misread</label><textarea id="sourcetext" class="field fieldarea" rows="9" maxlength="14000">'+esc(aiSourceText)+'</textarea><button class="btn secondary sm" type="button" id="clearsource">Remove source</button></div>':''}
    </div><div class="formrow"><label for="aiinclude">Specific topics to include (optional)</label><textarea class="field fieldarea" id="aiinclude" maxlength="1400" rows="3" placeholder="E.g., CVP waves, effects of PEEP, and cardiogenic shock examples…">${esc(lessonInclude)}</textarea></div><div class="notice">Every lesson builds from beginner foundations to advanced ICU reasoning.</div>
@@ -399,6 +399,29 @@ function readFileBase64(file){
   reader.readAsDataURL(file);
  });
 }
+async function compressNoteImage(file){
+ try{
+  let bitmap=null;
+  if(typeof createImageBitmap==='function')bitmap=await createImageBitmap(file);
+  else{
+   bitmap=await new Promise((resolve,reject)=>{
+    const src=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{URL.revokeObjectURL(src);resolve(img)};
+    img.onerror=()=>{URL.revokeObjectURL(src);reject(new Error('Image decode failed'))};
+    img.src=src;
+   });
+  }
+  const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+  if(bitmap.close)bitmap.close();
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(x=>x?resolve(x):reject(new Error('Could not compress image')),'image/jpeg',.82));
+  return readFileBase64(blob);
+ }catch(err){
+  if(['image/jpeg','image/png','image/webp'].includes(file.type)&&file.size<5*1024*1024)return readFileBase64(file);
+  throw new Error('This photo could not be converted. Export as JPG, PNG, or take a screenshot. '+err.message);
+ }
+}
 function decodeXMLText(xml){
  const doc=new DOMParser().parseFromString(xml,'application/xml');
  const paragraphs=[...doc.getElementsByTagName('*')].filter(x=>['p','a:p','w:p'].includes(x.nodeName));
@@ -406,7 +429,7 @@ function decodeXMLText(xml){
 }
 async function analyzeStudyFile(file){
  if(aiSourceBusy||!file)return;
- if(file.size>7*1024*1024){aiSourceStatus='Choose a file smaller than 7 MB. Split large PDFs into sections.';render();return}
+ if(file.size>(file.type.startsWith('image/')?20:7)*1024*1024){aiSourceStatus='Image limit is 20 MB; document limit is 7 MB. Split larger documents into sections.';render();return}
  aiSourceBusy=true;aiSourceStatus='Reading '+file.name+'…';render();
  try{
   let mime=file.type,name=file.name,data='',sourceText='';
@@ -419,9 +442,10 @@ async function analyzeStudyFile(file){
    for(const path of names.slice(0,80)){const text=decodeXMLText(await zip.files[path].async('string'));if(text)parts.push(text)}
    sourceText=parts.join('\n\n').slice(0,22000);mime='text/plain';
    if(!sourceText.trim())throw Error('No selectable text found. Export to PDF to include slide images or annotations.');
-  }else if(['jpg','jpeg','png','webp','pdf'].includes(suffix)||['image/jpeg','image/png','image/webp','application/pdf'].includes(mime)){
-   mime=suffix==='pdf'?'application/pdf':suffix==='webp'?'image/webp':suffix==='png'?'image/png':'image/jpeg';
-   data=await readFileBase64(file);
+  }else if(suffix==='pdf'||mime==='application/pdf'){
+   mime='application/pdf';data=await readFileBase64(file);
+  }else if(file.type.startsWith('image/')||['jpg','jpeg','png','webp','heic','heif'].includes(suffix)){
+   mime='image/jpeg';data=await compressNoteImage(file);
   }else throw Error('Choose a photo, PDF, DOCX, PPTX, or TXT file.');
   aiSourceStatus='Transcribing study notes…';render();
   const {data:result,error}=await client.functions.invoke('analyze-study-material',{body:{name,mimeType:mime,data,text:sourceText}});
