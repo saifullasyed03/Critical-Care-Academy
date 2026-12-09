@@ -78,3 +78,16 @@
   .top h1 { font-size:24px; }
   .mobilebar button { font-size:9px; }
 }
+
+/* AI notebook: mobile-friendly lesson generation and editable preview */
+.ai-panel { border-color:#bddbd7; background:linear-gradient(180deg,#f5fcfa,#ffffff 190px); }
+.ai-panel .meta { flex-wrap:wrap; align-items:center; }
+.ai-panel h2 { font-size:21px; }
+.ai-panel textarea#aiprompt { min-height:110px; }
+.ai-panel .generated-lesson { min-height:340px; line-height:1.7; white-space:pre-wrap; font-size:14px; }
+.lesson p { white-space:pre-line; }
+@media(max-width:700px) {
+ .ai-panel { padding:17px 15px; }
+ .ai-panel .btn { width:100%; }
+ .ai-panel .generated-lesson { min-height:380px; }
+}
