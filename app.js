@@ -517,12 +517,27 @@ function analyticsView(){
 }
 
 let pharmSelected='norepinephrine',pharmGroup='All',pharmSearch='',pharmMode='library',pharmQuizIndex=0,pharmQuizRevealed=false;
+const PHARM_CATEGORIES=[
+ ['All',()=>true],
+ ['Pressors & Inotropes',p=>/vasopressor|inotrope|inopressor|vasopressor adjunct/i.test(p.group)],
+ ['Cardiac & BP',p=>/vasodilator|antiarr|beta blocker|antihypertensive/i.test(p.group)],
+ ['Sedation & Pain',p=>/sedat|opioid|analgesic|anesthetic/i.test(p.group)],
+ ['Paralytics',p=>/neuromuscular/i.test(p.group)],
+ ['Neuro & Seizures',p=>/anticonvulsant|benzodiazepine/i.test(p.group)],
+ ['Renal & Electrolytes',p=>/diuretic|electrolyte|osmotic/i.test(p.group)],
+ ['Endocrine & Metabolic',p=>/endocrine|metabolic|corticosteroid|buffer/i.test(p.group)],
+ ['Anticoagulation & Bleeding',p=>/anticoagulant|hemostatic|thrombolytic/i.test(p.group)],
+ ['Antibiotics',p=>/antimicrobial/i.test(p.group)],
+ ['Respiratory',p=>/bronchodilator|respiratory/i.test(p.group)],
+ ['GI & Other',p=>/gastrointestinal|antiemetic|antidote|sedative reversal|opioid reversal|colloid/i.test(p.group)]
+];
 function pharmFilter(){
- return PHARM_LIBRARY.filter(p=>(pharmGroup==='All'||p.group.toLowerCase().includes(pharmGroup.toLowerCase()))&&(!pharmSearch||(p.name+' '+p.group+' '+p.mechanism+' '+p.approved+' '+p.practice).toLowerCase().includes(pharmSearch.toLowerCase())));
+ const test=PHARM_CATEGORIES.find(x=>x[0]===pharmGroup)?.[1]||PHARM_CATEGORIES[0][1];
+ return PHARM_LIBRARY.filter(p=>test(p)&&(!pharmSearch||(p.name+' '+p.group+' '+p.mechanism+' '+p.approved+' '+p.practice+' '+p.offlabel+' '+p.adverse).toLowerCase().includes(pharmSearch.toLowerCase())));
 }
 function pharmacologyView(){
  const matches=pharmFilter(),selected=PHARM_LIBRARY.find(p=>p.id===pharmSelected)||matches[0]||PHARM_LIBRARY[0];
- const categories=['All','Vasopressor','Inotrope','Vasodilator','Antiarrhythmic','Sedative'];
+ const categories=PHARM_CATEGORIES.map(x=>x[0]);
  const prompts=[
  ['Primary mechanism','What receptor or enzyme action explains the main effects of '+selected.name+'?',selected.mechanism],
  ['Clinical indications','When is '+selected.name+' considered, and how do labeled uses differ from common critical-care uses?',selected.approved+'\n\nClinical context: '+selected.practice+'\n\nPotentially off-label: '+selected.offlabel],
@@ -533,6 +548,7 @@ function pharmacologyView(){
  const chosen=prompts[pharmQuizIndex%prompts.length];
  return `<div class="layout-full pharm-library">
  <section class="panel pharm-head"><div class="eyebrow">CLINICAL PHARMACOLOGY</div><h2>ICU Drug Library</h2><p>Study mechanisms, FDA-labeled indications, common ICU use, potentially off-label uses, adverse effects and monitoring. Drug labeling and approvals vary by formulation and jurisdiction.</p>
+ <div class="pharm-library-count"><b>${PHARM_LIBRARY.length} medications</b> · Cardiovascular, neurologic, respiratory, metabolic, antimicrobial, and more</div>
  <div class="tool-tabs"><button class="${pharmMode==='library'?'active':''}" data-pharmmode="library">Drug reference</button><button class="${pharmMode==='quiz'?'active':''}" data-pharmmode="quiz">Active recall practice</button><button class="btn secondary" data-view="studytools" data-goto-sim="1">Open drug simulator ↗</button></div></section>
  <div class="pharm-workspace"><aside class="panel pharm-sidebar">
  <label for="pharmsearch">Search medications</label><input id="pharmsearch" class="field" type="search" value="${esc(pharmSearch)}" placeholder="Drug, receptor, class…" autocomplete="off"/>
@@ -542,14 +558,14 @@ function pharmacologyView(){
  ${pharmMode==='quiz'?`<div class="pharm-quiz"><div class="eyebrow">QUESTION ${pharmQuizIndex%prompts.length+1} / ${prompts.length}</div><h3>${esc(chosen[0])}</h3><p class="pharm-prompt">${esc(chosen[1])}</p>${pharmQuizRevealed?`<div class="pharm-answer"><h4>Key teaching points</h4><p>${esc(chosen[2])}</p></div>`:''}<div class="row"><button class="btn" id="pharmreveal">${pharmQuizRevealed?'Hide answer':'Reveal explanation'}</button><button class="btn secondary" id="pharmnext">Next question →</button></div></div>`:
  `<div class="pharm-sections">
  <section><h3>Mechanism of action</h3><p>${esc(selected.mechanism)}</p></section>
- <section><h3>FDA-labeled indication (representative formulation)</h3><p>${esc(selected.approved)}</p></section>
+ <section><h3>${selected.referenceType==='general'?'Common labeled or established indication (verify exact product)':'FDA-labeled indication (representative formulation)'}</h3><p>${esc(selected.approved)}</p></section>
  <section><h3>When it might be used in critical care</h3><p>${esc(selected.practice)}</p></section>
  <section><h3>Other uses / potentially off-label</h3><p>${esc(selected.offlabel)}</p><small>Not an authorization to prescribe; indication and status must be checked for the exact product.</small></section>
  <section><h3>Expected physiological effects</h3><p>${esc(selected.effects)}</p></section>
  <section><h3>Adverse effects and precautions</h3><p>${esc(selected.adverse)}</p></section>
  <section><h3>Bedside monitoring</h3><p>${esc(selected.monitor)}</p></section>
  <section><h3>Clinical reasoning pearl</h3><p>${esc(selected.caution)}</p></section></div>`}
- <div class="pharm-sources"><b>Verify with current primary references</b><a href="${esc(selected.url)}" target="_blank" rel="noopener noreferrer">DailyMed product prescribing information ↗</a><a href="${PHARM_GUIDELINES.sepsis}" target="_blank" rel="noopener noreferrer">2026 Surviving Sepsis Campaign ↗</a><a href="${PHARM_GUIDELINES.cardiogenic}" target="_blank" rel="noopener noreferrer">2025 ACC Cardiogenic Shock Guidance ↗</a><p class="tiny muted">Sources support clinical study, but specific off-label practices and cautions should be reviewed against up-to-date institutional guidelines. No dosing recommendations are provided.</p></div>
+ <div class="pharm-sources"><b>Verify with current primary references</b><a href="${esc(selected.url)}" target="_blank" rel="noopener noreferrer">${selected.referenceType==='general'?'Open DailyMed and search this medication ↗':'DailyMed product prescribing information ↗'}</a><a href="${PHARM_GUIDELINES.sepsis}" target="_blank" rel="noopener noreferrer">2026 Surviving Sepsis Campaign ↗</a><a href="${PHARM_GUIDELINES.cardiogenic}" target="_blank" rel="noopener noreferrer">2025 ACC Cardiogenic Shock Guidance ↗</a><p class="tiny muted">Sources support clinical study, but specific off-label practices and cautions should be reviewed against up-to-date institutional guidelines. No dosing recommendations are provided.</p></div>
  </section></div></div>`;
 }
 function studyToolsView(){
