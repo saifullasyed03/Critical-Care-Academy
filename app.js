@@ -301,7 +301,14 @@ function medicationSimulator(){
  const change=scale*(0.4+0.6*scale),hr=Math.max(35,simValues.hr*(1+d.hr*change/100));
  const sv=Math.max(15,simValues.sv*(1+d.sv*change/100)),svr=Math.max(100,simValues.svr*(1+d.svr*change/100));
  const co=hr*sv/1000,map=simValues.cvp+co*svr/80,baselineCO=simValues.hr*simValues.sv/1000,baselineMAP=simValues.cvp+baselineCO*simValues.svr/80;
- const arrow=(v,b,units,dec=0)=>'<strong>'+v.toFixed(dec)+' '+units+'</strong><small>'+(Math.abs(v-b)<.1?'≈ unchanged':v>b?'↑ from baseline':'↓ from baseline')+'</small>';
+ const monograph=PHARM_LIBRARY.find(p=>p.id===drugChoice);
+ const compare=(title,base,next,units,limit,dec=0)=>{
+  const delta=next-base,percent=Math.min(100,Math.max(1,Math.abs(next)/limit*100)),baselinePct=Math.min(100,Math.max(1,Math.abs(base)/limit*100));
+  const direction=Math.abs(delta)<.1?'≈':delta>0?'↑':'↓';
+  return '<div class="drug-comparison"><div class="drug-monitor-head"><b>'+esc(title)+'</b><span>'+direction+' '+(delta>=0?'+':'')+delta.toFixed(dec)+' '+esc(units)+'</span></div>'+
+   '<div class="drug-monitor-track"><label>BEFORE</label><div class="drug-meter"><i style="width:'+baselinePct+'%"></i></div><strong>'+base.toFixed(dec)+'</strong></div>'+
+   '<div class="drug-monitor-track after"><label>MODEL</label><div class="drug-meter"><i style="width:'+percent+'%"></i></div><strong>'+next.toFixed(dec)+'</strong></div></div>';
+ };
  return `<div class="drug-sim"><div class="sim-layout"><div class="panel"><h3>Choose a vasoactive medication</h3>
  <label class="formrow" for="drugselect">Medication<select class="field" id="drugselect">${Object.entries(DRUG_PROFILES).map(([id,p])=>`<option value="${id}" ${drugChoice===id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
  ${simSlider('drugIntensity','Illustrative drug-effect intensity',0,100,5,'%')}
@@ -313,8 +320,13 @@ function medicationSimulator(){
  ${simSlider('cvp','Baseline CVP',0,20,1,'mmHg')}
  <button class="btn secondary sm" id="resetmed">Reset medication model</button></div>
  <div class="panel"><div class="eyebrow">${esc(d.className)}</div><h3>Illustrative change in vital signs</h3>
- <div class="drug-vitals"><div><small>Heart rate</small>${arrow(hr,simValues.hr,'bpm')}</div><div><small>Cardiac output</small>${arrow(co,baselineCO,'L/min',2)}</div><div><small>SVR</small>${arrow(svr,simValues.svr,'dyn·s/cm⁵')}</div><div><small>Estimated MAP</small>${arrow(map,baselineMAP,'mmHg')}</div></div>
+ <p class="tiny muted">Paired baseline versus modeled values. The bars visualize an arbitrary mathematical response, not real-time patient monitoring.</p>
+ <div class="drug-monitor">${compare('Heart rate',simValues.hr,hr,'bpm',180)}${compare('Cardiac output',baselineCO,co,'L/min',12,2)}${compare('Systemic vascular resistance',simValues.svr,svr,'dyn·s/cm⁵',2100)}${compare('Estimated MAP',baselineMAP,map,'mmHg',160)}</div>
  ${plotWave('Relative modeled MAP as effect intensity rises',Array.from({length:11},(_,i)=>{const x=i/10,eff=x*(.4+.6*x);const h=simValues.hr*(1+d.hr*eff/100),st=simValues.sv*(1+d.sv*eff/100),v=simValues.svr*(1+d.svr*eff/100);return simValues.cvp+(h*st/1000)*v/80}),180)}
+ <section class="drug-use-explainer"><h3>When this drug might be considered</h3><p>${esc(monograph?.practice||'Use depends on shock physiology, clinical indication and the current treatment plan.')}</p>
+ <h4>Labeled use (representative formulation)</h4><p>${esc(monograph?.approved||'Check the exact product label.')}</p>
+ <h4>Adverse effects to watch for</h4><p>${esc(monograph?.adverse||'Review current drug references.')}</p>
+ <p class="tiny muted">Potentially off-label uses are covered in the separate Drug Library tab. This tool is not a prescribing algorithm.</p><button class="btn secondary sm" data-drugreference="${esc(drugChoice)}">Study ${esc(d.name)} in Drug Library →</button></section>
  <div class="callout"><b>Mechanism of action</b><p>${esc(d.mechanism)}</p></div><div class="callout warn"><b>Why real patients may behave differently</b><p>${esc(d.limits)}</p></div>
  <p class="tiny muted">The computed outputs are hypothetical directional illustrations, NOT drug dose-response curves, clinical vital-sign predictions or recommendations. Positive HR/SV model effects can overstate CO when reflexes, tachycardia or impaired filling limit forward flow.</p>
  <p class="tiny muted">Background reading: <a href="https://www.jacc.org/doi/full/10.1016/j.jacc.2025.02.018" target="_blank" rel="noopener noreferrer">2025 ACC Cardiogenic Shock Expert Consensus</a>. Confirm medication-specific details with current references and local protocols.</p></div></div></div>`;
@@ -584,6 +596,8 @@ function bindPage(){
  document.querySelectorAll('[data-studytab]').forEach(b=>b.addEventListener('click',()=>{studyTab=b.dataset.studytab;cardRevealed=false;cardPosition=0;render()}));
  document.querySelectorAll('[data-simtype]').forEach(b=>b.addEventListener('click',()=>{simType=b.dataset.simtype;render()}));
  if($('drugselect'))$('drugselect').addEventListener('change',e=>{drugChoice=e.target.value;render()});
+ document.querySelectorAll('[data-drugreference]').forEach(b=>b.addEventListener('click',()=>{pharmSelected=b.dataset.drugreference;pharmMode='library';goto('pharmacology')}));
+
  on('resetmed',()=>{drugChoice='norepinephrine';Object.assign(simValues,{drugIntensity:45,hr:80,sv:70,svr:950,cvp:6});render()});
  document.querySelectorAll('[data-simslider]').forEach(b=>{
  b.addEventListener('input',()=>{
