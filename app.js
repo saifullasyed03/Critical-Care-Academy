@@ -154,10 +154,59 @@ if($('aiform'))$('aiform').addEventListener('submit',async e=>{
   aiDraft={...data.lesson,module};aiBusy=false;render();$('aipreview')?.scrollIntoView({behavior:'smooth',block:'start'});
  }catch(err){aiBusy=false;btn.disabled=false;btn.textContent='✦ Generate lesson + quiz + illustration';status.textContent='Could not generate: '+err.message}
 });
+function readDraftEdits(){
+ if(!aiDraft)return;
+ aiDraft.title=$('aititle')?.value?.trim()||aiDraft.title;
+ aiDraft.summary=$('aisummary')?.value?.trim()||aiDraft.summary;
+ aiDraft.body=$('aibody')?.value?.trim()||aiDraft.body;
+ aiDraft.module=$('aimodule')?.value||aiDraft.module;
+}
+function discardDraft(){
+ if(aiBusy)return;
+ if(!confirm('Discard the unsaved lesson? This will not change your saved modules.'))return;
+ aiDraft=null;userPrompt='';lessonInclude='';aiError='';render();notify('Draft discarded; nothing was saved');
+}
+on('aidiscard',discardDraft);
+on('aidiscardbottom',discardDraft);
+async function updateDraft(mode,revision=''){
+ if(!aiDraft||aiBusy)return;
+ readDraftEdits();
+ const previous=JSON.parse(JSON.stringify(aiDraft));
+ aiBusy=true;aiError='';render();
+ if($('aistatus'))$('aistatus').textContent=mode==='revise'?'Rewriting your lesson and quiz…':'Generating 10 additional questions…';
+ try{
+  const {data,error}=await client.functions.invoke('generate-lesson',{body:{mode,topic:userPrompt||previous.title,module:L(previous.module)?.title||'',include:lessonInclude,revision,draft:previous}});
+  if(error){
+   let message=error.message||'Could not update the draft';
+   try{const detail=await error.context?.json?.();if(detail?.error)message=detail.error}catch{}
+   throw new Error(message);
+  }
+  if(mode==='revise'){
+   if(!data?.lesson?.body)throw new Error(data?.error||'No revised lesson returned');
+   aiDraft={...data.lesson,module:previous.module};
+  }else{
+   if(!Array.isArray(data?.questions)||!data.questions.length)throw new Error(data?.error||'No questions returned');
+   aiDraft={...previous,questions:[...(previous.questions||[]),...data.questions].slice(0,40)};
+  }
+  aiBusy=false;render();
+  document.querySelector('.revision-panel')?.scrollIntoView({behavior:'smooth',block:'nearest'});
+ }catch(err){
+  aiDraft=previous;aiBusy=false;aiError=err.message||'The draft could not be updated';
+  render();if($('aistatus'))$('aistatus').textContent='Draft unchanged: '+aiError;
+  notify('Draft unchanged. '+aiError);
+ }
+}
+if($('aireviseform'))$('aireviseform').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const instruction=$('airevision').value.trim();
+ if(instruction.length>=5)await updateDraft('revise',instruction);
+});
+on('aimore',()=>updateDraft('more_questions'));
 on('aisave',()=>{
  if(!aiDraft||!Array.isArray(aiDraft.questions)||aiDraft.questions.length===0)return;
  const title=$('aititle').value.trim(),summary=$('aisummary').value.trim(),body=$('aibody').value.trim(),module=$('aimodule').value;
  if(!title||!body||!L(module)){notify('Please complete the lesson and choose a module');return}
+ readDraftEdits();
  const id=crypto.randomUUID?.()||String(Date.now());
  const valid=aiDraft.questions.filter(q=>q&&typeof q.question==='string'&&Array.isArray(q.options)&&q.options.length===4&&Number.isInteger(q.correctIndex)&&q.correctIndex>=0&&q.correctIndex<4&&typeof q.rationale==='string');
  if(!valid.length){notify('No usable quiz questions to save. Generate again.');return}
