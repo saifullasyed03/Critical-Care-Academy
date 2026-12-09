@@ -222,7 +222,7 @@ ${notebookMode==='chat'?`
 }
 
 let studyTab='sim',simType='hemo',cardRevealed=false,cardPosition=0;
-const simValues={hr:80,sv:70,svr:950,cvp:6,peep:8,vt:420,compliance:45,resistance:8,alpha:50,beta:50,preload:50};
+const simValues={hr:80,sv:70,svr:950,cvp:6,peep:8,vt:420,compliance:45,resistance:8,alpha:50,beta:50,preload:50,hco3:24,paco2:40,hb:12,sao2:97,pao2:90,oxygenCO:5,vo2:250,filling:55,stiffness:45,weight:75,urine:50,effluent:25,pump:75,vascular:70,volume:70};
 const ROADMAP=[
  ['Orientation & safety','ICU environment, assessments, escalation and handoff','sicu'],
  ['Hemodynamic foundations','MAP, cardiac output, preload and afterload','hemo'],
@@ -266,6 +266,63 @@ function simulatorContent(){
  ${plotWave('Airway pressure — schematic inspiration/expiration',[simValues.peep,simValues.peep,peak,peak,plateau,plateau,simValues.peep,simValues.peep],50)}
  <p class="tiny muted">Passive respiratory mechanics: driving pressure ≈ tidal volume ÷ compliance. The peak-pressure approximation uses an arbitrary resistive scaling for illustration; actual waveforms depend on inspiratory flow, resistance, patient effort, and ventilator mode.</p>
  <div class="callout"><b>Ask why</b><p>Lower compliance increases driving and plateau pressure at fixed tidal volume. Increased resistance tends to widen the gap between peak and plateau, rather than directly raising static plateau.</p></div></div></div>`;
+ }
+
+ if(simType==='acidbase'){
+ const pH=6.1+Math.log10(simValues.hco3/(0.03*simValues.paco2));
+ const ratio=simValues.hco3/(0.03*simValues.paco2);
+ return `<div class="sim-layout"><div class="panel"><h3>Henderson–Hasselbalch</h3><p class="tiny muted">Change bicarbonate and arterial CO₂ to explore pH in the bicarbonate buffer system.</p>
+ ${simSlider('hco3','Bicarbonate',5,45,1,'mEq/L')}
+ ${simSlider('paco2','PaCO₂',15,90,1,'mmHg')}</div>
+ <div class="panel"><h3>Calculated acid–base state</h3><div class="sim-metrics"><div><small>Calculated pH</small><strong>${pH.toFixed(2)}</strong></div><div><small>HCO₃⁻ / dissolved CO₂</small><strong>${ratio.toFixed(1)}:1</strong></div><div><small>Direction</small><strong>${pH<7.35?'Acidemia':pH>7.45?'Alkalemia':'Reference band'}</strong></div></div>
+ ${plotWave('PaCO₂ → calculated pH (higher point = higher pH)',[20,30,40,50,60,70,80].map(p=>Math.max(0,(6.1+Math.log10(simValues.hco3/(.03*p))-6.5)*100)),120)}
+ <div class="callout"><b>Clinical interpretation</b><p>At constant bicarbonate, more PaCO₂ lowers calculated pH. A single pH does not identify the complete disorder: assess respiratory and metabolic components, compensation, timing and the clinical presentation.</p></div><p class="tiny muted">Idealized bicarbonate-buffer equation; does not model whole-body compensation or mixed disorders.</p></div></div>`;
+ }
+ if(simType==='oxygen'){
+ const cao2=1.34*simValues.hb*simValues.sao2/100+0.003*simValues.pao2;
+ const delivery=cao2*simValues.oxygenCO*10,extraction=100*simValues.vo2/delivery;
+ return `<div class="sim-layout"><div class="panel"><h3>Oxygen transport inputs</h3>
+ ${simSlider('hb','Hemoglobin',5,18,0.5,'g/dL')}
+ ${simSlider('sao2','Arterial saturation',75,100,1,'%')}
+ ${simSlider('pao2','PaO₂',40,180,5,'mmHg')}
+ ${simSlider('oxygenCO','Cardiac output',2,10,0.5,'L/min')}
+ ${simSlider('vo2','Assumed oxygen consumption',150,400,10,'mL/min')}</div>
+ <div class="panel"><h3>Oxygen content & delivery</h3><div class="sim-metrics"><div><small>Arterial O₂ content</small><strong>${cao2.toFixed(1)} mL/dL</strong></div><div><small>O₂ delivery</small><strong>${delivery.toFixed(0)} mL/min</strong></div><div><small>Modeled extraction</small><strong>${extraction.toFixed(0)}%</strong></div></div>
+ ${plotWave('Hemoglobin → modeled oxygen delivery',[6,8,10,12,14,16,18].map(h=>(1.34*h*simValues.sao2/100+.003*simValues.pao2)*simValues.oxygenCO*10),2500)}
+ <div class="callout"><b>What this teaches</b><p>Hemoglobin and cardiac output substantially influence oxygen delivery, even if SpO₂ appears reassuring. Modeled extraction exceeding 100% is physiologically impossible and indicates the selected assumptions cannot meet assumed oxygen consumption.</p></div><p class="tiny muted">CaO₂ ≈ 1.34 × Hb × SaO₂ + 0.003 × PaO₂; DO₂ = CaO₂ × CO × 10. Simplified fixed values, no tissue diffusion or regional extraction model.</p></div></div>`;
+ }
+ if(simType==='fluid'){
+ const slope=Math.max(0.35,1.8-simValues.stiffness/100),sv=35+80*(1-Math.exp(-simValues.filling/(30*slope)));
+ const smallDelta=80*(Math.exp(-simValues.filling/(30*slope))-Math.exp(-(simValues.filling+12)/(30*slope)));
+ return `<div class="sim-layout"><div class="panel"><h3>Frank–Starling exploration</h3>
+ ${simSlider('filling','Relative filling',0,100,5,'%')}
+ ${simSlider('stiffness','Curve steepness / limited reserve',0,100,5,'%')}</div>
+ <div class="panel"><h3>Conceptual response</h3><div class="sim-metrics"><div><small>Modeled stroke volume</small><strong>${sv.toFixed(0)} mL</strong></div><div><small>Next +12 filling units</small><strong>+${smallDelta.toFixed(1)} mL</strong></div><div><small>Curve position</small><strong>${smallDelta<3?'Flatter':'Ascending'}</strong></div></div>
+ ${plotWave('Filling → stroke-volume response',[0,15,30,45,60,75,90,100].map(x=>35+80*(1-Math.exp(-x/(30*slope)))),130)}
+ <div class="callout"><b>Responsiveness ≠ tolerance</b><p>As the curve flattens, additional filling produces less modeled stroke-volume gain. Real patients may develop venous or pulmonary congestion before or after this point. Static CVP cannot establish fluid responsiveness by itself.</p></div><p class="tiny muted">Illustrative saturating curve; the sliders do not represent measured preload, volume to infuse or a clinical fluid challenge.</p></div></div>`;
+ }
+ if(simType==='renal'){
+ const uop=simValues.urine/simValues.weight,volume=simValues.urine*24/1000,clearance=simValues.effluent*.8;
+ return `<div class="sim-layout"><div class="panel"><h3>Renal monitoring inputs</h3>
+ ${simSlider('weight','Body weight',45,130,5,'kg')}
+ ${simSlider('urine','Observed urine output',0,200,5,'mL/h')}
+ ${simSlider('effluent','CRRT effluent prescription',10,45,1,'mL/kg/h')}</div>
+ <div class="panel"><h3>Unit conversions & assumptions</h3><div class="sim-metrics"><div><small>Urine output per kg</small><strong>${uop.toFixed(2)} mL/kg/h</strong></div><div><small>24-hour urine equivalent</small><strong>${volume.toFixed(2)} L</strong></div><div><small>Illustrative clearance*</small><strong>${clearance.toFixed(0)} mL/kg/h</strong></div></div>
+ ${plotWave('Weight → urine output normalized per kg',[45,55,65,75,85,100,120,130].map(w=>simValues.urine/w*40),100)}
+ <div class="callout"><b>Interpretation</b><p>Normalized urine output falls with increasing body weight at the same measured mL/h. CRRT effluent is not equal to delivered clearance; interruptions, predilution, filter performance and solute properties matter.</p></div>
+ <p class="tiny muted">*Illustrative 80% of prescribed effluent, not a validated delivered clearance. No dialysis order, fluid prescription, or AKI diagnosis is calculated.</p></div></div>`;
+ }
+ if(simType==='shock'){
+ const co=5*(simValues.pump/100)*(.45+.55*simValues.volume/100);
+ const svr=400+9*simValues.vascular;
+ const map=6+co*svr/80;
+ return `<div class="sim-layout"><div class="panel"><h3>Mixed shock mechanisms</h3>
+ ${simSlider('pump','Pump effectiveness',20,120,5,'%')}
+ ${simSlider('vascular','Vascular tone',0,100,5,'%')}
+ ${simSlider('volume','Relative circulating volume',0,100,5,'%')}</div>
+ <div class="panel"><h3>Pressure and flow may diverge</h3><div class="sim-metrics"><div><small>Modeled cardiac output</small><strong>${co.toFixed(2)} L/min</strong></div><div><small>Modeled vascular resistance</small><strong>${svr.toFixed(0)}</strong></div><div><small>Estimated MAP</small><strong>${map.toFixed(0)} mmHg</strong></div></div>
+ ${plotWave('Vascular tone → MAP at current pump and volume',[0,15,30,45,60,75,90,100].map(v=>6+co*(400+9*v)/80),140)}
+ <div class="callout"><b>Why this matters</b><p>Different combinations of low pump performance, vascular dilation, and lower circulating volume can produce similar pressures. The simulation illustrates why perfusion assessment and the underlying shock mechanism matter more than treating MAP as a complete diagnosis.</p></div><p class="tiny muted">A conceptual mixed-shock model, not validated for clinical prediction, patient treatment or shock diagnosis.</p></div></div>`;
  }
 
  const tone=550+simValues.alpha*11,hr=60+simValues.beta*.35;
@@ -339,7 +396,7 @@ function studyToolsView(){
  return `<div class="layout-full study-tools"><p class="muted">Practice physiology with adjustable inputs, revisit missed concepts, and prepare across your 13-week transition.</p>
  <div class="tool-tabs" role="tablist">${tabs.map(([id,label])=>`<button role="tab" aria-selected="${studyTab===id}" data-studytab="${id}" class="${studyTab===id?'active':''}">${label}</button>`).join('')}</div>
  ${studyTab==='sim'?`<div class="panel"><div class="meta"><div><h2>Interactive ICU physiology lab</h2><p class="tiny muted">Adjust controls to learn relationships, not to calculate real patient treatments.</p></div></div>
- <div class="filters"><button class="filter ${simType==='hemo'?'active':''}" data-simtype="hemo">Hemodynamics</button><button class="filter ${simType==='vent'?'active':''}" data-simtype="vent">Ventilator mechanics</button><button class="filter ${simType==='pressor'?'active':''}" data-simtype="pressor">Pressor reasoning</button></div>${simulatorContent()}
+ <div class="filters"><button class="filter ${simType==='hemo'?'active':''}" data-simtype="hemo">Hemodynamics</button><button class="filter ${simType==='vent'?'active':''}" data-simtype="vent">Ventilator mechanics</button><button class="filter ${simType==='pressor'?'active':''}" data-simtype="pressor">Pressor reasoning</button><button class="filter ${simType==='acidbase'?'active':''}" data-simtype="acidbase">ABG & acid–base</button><button class="filter ${simType==='oxygen'?'active':''}" data-simtype="oxygen">Oxygen delivery</button><button class="filter ${simType==='fluid'?'active':''}" data-simtype="fluid">Fluid responsiveness</button><button class="filter ${simType==='renal'?'active':''}" data-simtype="renal">Renal & CRRT</button><button class="filter ${simType==='shock'?'active':''}" data-simtype="shock">Mixed shock</button></div>${simulatorContent()}
  <div class="notice" style="margin-top:15px">EDUCATIONAL SIMULATOR — simplified equations and assumptions; not for clinical decision-making, patient monitoring or ventilator adjustments.</div></div>`:studyTab==='visuals'?visualAtlasView():studyTab==='cards'?flashcardsView():studyTab==='roadmap'?roadmapView():analyticsView()}
  </div>`;
 }
