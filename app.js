@@ -2,7 +2,7 @@
 const {createClient}=window.supabase||{};
 const client=createClient?createClient(CONFIG.url,CONFIG.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 const DEFAULT=()=>({completed:[],attempts:[],custom:[],customQuestions:[],flashcardReviews:{},roadmapDone:[],notes:{},favorites:[],reviewDates:{},current:null,updated:Date.now()});
-let aiSourceText='';let aiSourceName='';let aiSourceStatus='';let aiSourceBusy=false;let aiDraft=null;let aiBusy=false;let userPrompt='';let lessonInclude='';let aiError='';let notebookMode='lesson';let conversation=[];let chatBusy=false;let chatError='';let dailyMode='fact';let dailyOffsets={fact:0,joke:0};let appearance='auto';try{appearance=localStorage.getItem('cca-appearance')||'auto'}catch(e){}let recovering=false;let user=null,workspace=DEFAULT(),view='home',selectedModule='hemo',selectedLesson=0,quiz=null,quizChoice=null,caseIndex=0,caseChoice=null,filter='all',authMode='login',saveTimer=null,dirty=false;
+let aiSourceText='';let aiSourceName='';let aiSourceStatus='';let aiSourceBusy=false;let aiDraft=null;let aiBusy=false;let userPrompt='';let lessonInclude='';let aiError='';let notebookMode='lesson';let chatResearch=false;let conversation=[];let chatBusy=false;let chatError='';let dailyMode='fact';let dailyOffsets={fact:0,joke:0};let appearance='auto';try{appearance=localStorage.getItem('cca-appearance')||'auto'}catch(e){}let recovering=false;let user=null,workspace=DEFAULT(),view='home',selectedModule='hemo',selectedLesson=0,quiz=null,quizChoice=null,caseIndex=0,caseChoice=null,filter='all',authMode='login',saveTimer=null,dirty=false;
 const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const L=(id)=>MODULES.find(m=>m.id===id);const key=(mid,i)=>`${mid}:${i}`;
 const getAllLessons=m=>[...m.lessons,...workspace.custom.filter(x=>x.module===m.id).map(x=>({title:x.title,summary:x.summary||'',body:[['Study material',x.body]],diagram:x.diagram||null,pearl:x.generated?'AI-generated lesson: verify medical statements against current references.':'Personal study notes.',customId:x.id}))];
@@ -137,7 +137,7 @@ function home(){
     <div class="recommended-feature"><div class="recommended-icon">${esc(r.icon)}</div><div><h3>${esc(r.title)}</h3><p>${esc(r.focus)}</p><small>${scores.length&&scores[0].correct/scores[0].total<.75?'Prioritized from missed questions':'Based on your curriculum progress'}</small></div></div>
     <button class="btn" id="recs">Continue studying →</button>
    </section>
-   <section class="midnight-card-panel quick-practice"><div class="midnight-panel-title"><div><span class="eyebrow">BEDSIDE THINKING</span><h2>Practice & simulations</h2></div></div><p>Test your understanding with adaptive questions and clinical scenarios.</p><div class="quick-practice-actions"><button class="btn" data-view="practice">Start practice →</button><button class="btn secondary" id="casego">Clinical case →</button></div></section>
+   <section class="midnight-card-panel quick-practice"><div class="midnight-panel-title"><div><span class="eyebrow">BEDSIDE THINKING</span><h2>Practice & simulations</h2></div></div><p>Test your understanding with adaptive questions and clinical scenarios.</p><div class="quick-practice-actions"><button class="btn" data-view="practice">Start practice →</button><button class="btn secondary" id="casego">Clinical case →</button><button class="btn secondary" data-view="studytools">ICU simulators →</button></div></section>
   </div>
  </div>
  ${recent.length?`<section class="midnight-card-panel recent-panel"><div class="midnight-panel-title"><h2>Recently created lessons</h2><button class="iconlink" data-view="notes">Open notebook →</button></div><div class="recent-links">${recent.map(x=>`<div class="recent-item"><span>✧</span><div><b>${esc(x.title)}</b><small>${esc(L(x.module)?.title||'Personal learning')}</small></div></div>`).join('')}</div></section>`:''}
@@ -174,13 +174,13 @@ ${notebookMode==='chat'?`
  <div class="meta"><h2 style="margin:0">Ask Academy</h2><span class="tag">Conversation mode</span></div>
  <p class="tiny muted">Ask follow-up questions normally. Chat is temporary and does not create a lesson or add practice questions.</p>
  <div class="chat-thread" id="chatthread" aria-live="polite">
- ${conversation.length?conversation.map(t=>`<div class="chat-line ${t.role==='user'?'mine':'theirs'}"><span class="chat-speaker">${t.role==='user'?'YOU':'ACADEMY'}</span><div class="chat-text">${esc(t.text)}</div></div>`).join(''):'<div class="empty">Try: “Why does dobutamine sometimes decrease MAP?” or “Explain this in simpler terms.”</div>'}
+ ${conversation.length?conversation.map(t=>`<div class="chat-line ${t.role==='user'?'mine':'theirs'}"><span class="chat-speaker">${t.role==='user'?'YOU':'ACADEMY'}</span><div class="chat-text">${esc(t.text)}</div>${Array.isArray(t.sources)&&t.sources.length?'<div class="source-links"><b>Sources to verify</b>'+t.sources.filter(x=>/^https:\/\//.test(x.url)).map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title||'Read source')+' ↗</a>').join('')+'</div>':''}</div>`).join(''):'<div class="empty">Try: “Why does dobutamine sometimes decrease MAP?” or “Explain this in simpler terms.”</div>'}
  ${chatBusy?'<div class="chat-line theirs"><span class="chat-speaker">ACADEMY</span><div class="chat-text">Thinking through your question…</div></div>':''}
  </div>
  <form id="chatform" class="chat-form">
  <label for="chatinput">Ask your ICU question</label>
  <textarea id="chatinput" class="field fieldarea" rows="3" maxlength="1200" minlength="5" required placeholder="Ask a question or a follow-up…"></textarea>
- <div class="row"><button class="btn" id="chatask" ${chatBusy?'disabled':''} type="submit">Send question →</button><button class="btn secondary" id="chatclear" type="button" ${chatBusy?'disabled':''}>Clear conversation</button></div>
+ <label class="evidence-option"><input type="checkbox" id="evidencecheck" ${chatResearch?"checked":""}/> Search current evidence and include source links (may use extra API quota)</label><div class="row"><button class="btn" id="chatask" ${chatBusy?'disabled':''} type="submit">Send question →</button><button class="btn secondary" id="chatclear" type="button" ${chatBusy?'disabled':''}>Clear conversation</button></div>
  </form>
  ${chatError?`<div class="error" role="alert">${esc(chatError)}</div>`:''}
  <p class="tiny muted">Answers are AI-generated educational explanations. Conversation history stays only in this app session, not in your saved Notebook.</p>
@@ -311,7 +311,7 @@ function settingsView(){
  <div class="panel"><small>Lessons created</small><strong>${workspace.custom.length}</strong></div>
  </div>
  <section class="panel profile-section"><div class="section"><h2>Appearance</h2><span class="tag">Light & dark</span></div><p class="muted tiny">Auto follows your phone or computer theme. You can also override it here.</p><div class="theme-options" role="group" aria-label="Choose appearance">${[['auto','◐','Auto'],['light','☀','Light'],['dark','☾','Dark']].map(([id,ic,label])=>`<button class="${appearance===id?'active':''}" data-appearance="${id}" aria-pressed="${appearance===id}"><span>${ic}</span>${label}</button>`).join('')}</div></section>
- <section class="panel profile-section"><h2>Learning & activity</h2><div class="profile-actions"><button class="profile-action" data-view="review"><span>◎</span><span><b>Review my weak spots</b><small>Adaptive review and missed questions</small></span><span>›</span></button><button class="profile-action" data-view="cases"><span>◈</span><span><b>Clinical simulations</b><small>Practice decision-making scenarios</small></span><span>›</span></button><button class="profile-action" data-view="notes"><span>✎</span><span><b>My notebook</b><small>Saved lessons and Ask Academy</small></span><span>›</span></button></div></section>
+ <section class="panel profile-section"><h2>Learning & activity</h2><div class="profile-actions"><button class="profile-action" data-view="review"><span>◎</span><span><b>Review my weak spots</b><small>Adaptive review and missed questions</small></span><span>›</span></button><button class="profile-action" data-view="cases"><span>◈</span><span><b>Clinical simulations</b><small>Practice decision-making scenarios</small></span><span>›</span></button><button class="profile-action" data-view="studytools"><span>⚙</span><span><b>Interactive study tools</b><small>Simulators, flashcards, 13-week roadmap and analytics</small></span><span>›</span></button><button class="profile-action" data-view="notes"><span>✎</span><span><b>My notebook</b><small>Saved lessons and Ask Academy</small></span><span>›</span></button></div></section>
  <section class="panel profile-section"><h2>Account & backup</h2><p class="muted tiny">Your account is invitation-only. Export your progress regularly for an independent backup.</p><div class="row"><button class="btn secondary" id="export">Export study backup (JSON)</button><button class="btn secondary" id="importbtn">Import backup</button><input type="file" id="importfile" accept=".json,application/json" style="display:none"/></div><h3>Change password</h3><div class="row"><input type="password" class="field" id="newpassword" minlength="8" placeholder="New password (8+ characters)" style="max-width:280px"/><button class="btn secondary" id="changepassword">Update password</button></div><button class="btn ghost" id="profilelogout">Sign out</button></section>
  <section class="panel profile-section"><h2>About & privacy</h2><p class="muted tiny">Personal study progress syncs to your Supabase account. Public educational content and website source live on GitHub Pages. Don't enter patient-identifying details in lessons or AI chats. Generated clinical explanations must be checked against current evidence and local policies.</p><p class="muted tiny">Install on iPhone via Safari → Share → Add to Home Screen.</p></section>
  </div>`;
@@ -341,6 +341,7 @@ document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('[data-nbmode]').forEach(b=>b.addEventListener('click',()=>{notebookMode=b.dataset.nbmode;chatError='';render()}));
 if($('aiprompt'))$('aiprompt').addEventListener('input',e=>{userPrompt=e.target.value});
 if($('aiinclude'))$('aiinclude').addEventListener('input',e=>{lessonInclude=e.target.value});
+if($('evidencecheck'))$('evidencecheck').addEventListener('change',e=>{chatResearch=e.target.checked});
 if($('chatform'))$('chatform').addEventListener('submit',async e=>{
  e.preventDefault();if(chatBusy)return;
  const input=$('chatinput'),prompt=input.value.trim();
@@ -348,10 +349,10 @@ if($('chatform'))$('chatform').addEventListener('submit',async e=>{
  const previous=conversation.slice(-6).map(t=>({role:t.role,text:t.text}));
  conversation.push({role:'user',text:prompt});chatBusy=true;chatError='';render();
  try{
-  const {data,error}=await client.functions.invoke('generate-lesson',{body:{mode:'answer',topic:prompt,history:previous}});
+  const {data,error}=await client.functions.invoke(chatResearch?'research-critical-care':'generate-lesson',{body:chatResearch?{question:prompt,history:previous}:{mode:'answer',topic:prompt,history:previous}});
   if(error){let message=error.message||'Could not answer.';try{const detail=await error.context?.json?.();if(detail?.error)message=detail.error}catch{}throw Error(message)}
   if(!data?.answer)throw Error(data?.error||'No answer was returned.');
-  conversation.push({role:'assistant',text:data.answer});
+  conversation.push({role:'assistant',text:data.answer,sources:Array.isArray(data.sources)?data.sources:[],grounded:!!data.grounded});
  }catch(err){chatError=err.message||'The question could not be answered.'}
  finally{chatBusy=false;render();$('chatthread')?.scrollIntoView({block:'end',behavior:'smooth'})}
 });
