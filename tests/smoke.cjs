@@ -2,9 +2,10 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const src=fs.readFileSync('app.js','utf8');
 const content=fs.readFileSync('content.js','utf8');
-const sandbox=new Function('window','CONFIG',content+'\n'+src.replace(/\ninit\(\)(?:\.catch\([\s\S]*\))?;\s*$/,'')+`
+const pharmacology=fs.readFileSync('pharmacology.js','utf8');
+const sandbox=new Function('window','CONFIG',content+'\n'+pharmacology+'\n'+src.replace(/\ninit\(\)(?:\.catch\([\s\S]*\))?;\s*$/,'')+`
  return {
-  DEFAULT,home,notesView,studyToolsView,flashcardsView,roadmapView,visualAtlasView,
+  DEFAULT,home,notesView,studyToolsView,pharmacologyView,flashcardsView,roadmapView,visualAtlasView,
   analyticsView,simulatorContent,simValues,flashDeck,bank,getAllLessons,MODULES,
   previewTab:(name)=>{studyTab=name;return studyToolsView()},
   previewSim:(name)=>{simType=name;return simulatorContent()}
@@ -23,6 +24,12 @@ assert.ok(a.previewTab('cards').includes('flashanswerform'),'Active recall answe
 assert.ok(a.previewTab('roadmap').includes('WEEK 13'));
 assert.ok(a.previewTab('visuals').includes('ICU visual atlas'));
 assert.ok(a.previewTab('analytics').includes('Concept-level'));
+assert.ok(a.pharmacologyView().includes('ICU Drug Library'));
+assert.ok(a.pharmacologyView().includes('Norepinephrine'));
+assert.ok(a.pharmacologyView().includes('FDA-labeled indication'));
+assert.ok(a.previewSim('drugs').includes('When this drug might be considered'));
+assert.ok(a.previewSim('drugs').includes('BEFORE'));
+assert.ok(a.previewSim('drugs').includes('MODEL'));
 assert.ok(a.previewSim('hemo').includes('Cardiac output'));
 assert.ok(a.previewSim('vent').includes('Driving pressure'));
 assert.ok(a.previewSim('pressor').includes('Explore receptor-level effects'));
@@ -36,4 +43,4 @@ const before=a.previewSim('hemo');
 a.simValues.sv=110;
 const after=a.previewSim('hemo');
 assert.notEqual(before,after,'Hemodynamic output responds to input');
-console.log('Academy smoke checks passed: dashboard, notebook, camera, quizzes, flashcards, visual atlas, roadmap, analytics, all nine simulators including 7-drug vasoactive lab and expanded adaptive flashcards.');
+console.log('Academy smoke checks passed: dashboard, notebook, camera, quizzes, flashcards, visual atlas, roadmap, analytics, new drug library, continuous slider updates and nine simulators.');
