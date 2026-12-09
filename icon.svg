@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#0e3b48"/><path d="M93 270h81l40-98 58 172 43-89h104" stroke="#a6eee0" fill="none" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/><text x="256" y="420" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="60" font-weight="bold">ICU</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Critical Care Academy NeuroCardiac logo">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#06192b"/><stop offset="1" stop-color="#030a19"/></linearGradient>
+<linearGradient id="brain" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4cf7ff"/><stop offset=".5" stop-color="#08bff5"/><stop offset="1" stop-color="#163bb9"/></linearGradient>
+<linearGradient id="heart" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff8bbf"/><stop offset=".5" stop-color="#f40e80"/><stop offset="1" stop-color="#741c77"/></linearGradient>
+<linearGradient id="ring" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#f22dc1"/><stop offset=".5" stop-color="#28d9f9"/><stop offset="1" stop-color="#38fcfa"/></linearGradient>
+<filter id="glow" x="-60%" width="220%" y="-60%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<rect x="33" y="33" width="446" height="446" rx="101" fill="#071e33" stroke="#0d6380" stroke-width="4"/>
+<rect x="37" y="37" width="438" height="438" rx="99" fill="none" stroke="#30deef" opacity=".52" stroke-width="3"/>
+<circle cx="256" cy="260" r="165" stroke="url(#ring)" opacity=".25" stroke-width="17" fill="none" filter="url(#glow)"/>
+<path d="M126 337a162 162 0 0 1 288-159" fill="none" stroke="url(#ring)" stroke-linecap="round" stroke-width="10" opacity=".9"/>
+<path d="M390 344a161 161 0 0 1-260 40" fill="none" stroke="url(#ring)" stroke-linecap="round" stroke-width="10" opacity=".82"/>
+<path d="M246 148c-22-29-67-28-81-2-28-9-54 14-50 41-35 17-32 54-10 74-19 26-3 60 25 68-3 35 27 55 55 47 20 18 51 5 61-22Z" fill="url(#brain)" stroke="#75f6ff" stroke-width="4" stroke-linejoin="round"/>
+<path d="M226 158c-17 17-26 36-12 50-40-17-65 6-50 30-41-12-55 24-32 48m68-106c-29-9-38 18-31 32m49 12c-28-9-37 20-24 37m-64 3c29-8 41 14 29 36m47-15c-29-11-42 17-28 31m31 0c-22-8-34 19-16 31m44-91c-23 11-15 37-2 46" fill="none" stroke="#01336b" stroke-width="9" stroke-linecap="round" opacity=".7"/>
+<path d="M226 158c-17 17-26 36-12 50-40-17-65 6-50 30-41-12-55 24-32 48m68-106c-29-9-38 18-31 32m49 12c-28-9-37 20-24 37m-64 3c29-8 41 14 29 36m47-15c-29-11-42 17-28 31m31 0c-22-8-34 19-16 31m44-91c-23 11-15 37-2 46" fill="none" stroke="#73f4ff" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>
+<path d="M281 180l-8-48 19-4 13 42 17-51 19 8-15 55 30-28 15 14-29 44" fill="url(#heart)" stroke="#ff85bc" stroke-width="4" stroke-linejoin="round"/>
+<path d="M254 205c-23-34-5-53 18-50 22 1 31 25 42 35 30-34 74-10 77 32 8 57-39 114-93 156-43-37-75-69-83-111-7-28 3-51 39-62Z" fill="url(#heart)" stroke="#ff8ec9" stroke-width="4" stroke-linejoin="round"/>
+<path d="M284 208c2 30-20 44-17 73m48-72c-2 28 31 39 28 67m-34-36c-16 16-21 45-20 76m38-38c-14 19-14 39-17 66m-54-89c-10 12-14 31-9 43m66-16 28 25" stroke="#ffacde" stroke-width="3" fill="none" opacity=".78" stroke-linecap="round"/>
+<path d="M78 291h98l22-22 18 35 31-95 34 159 32-94 16 17h105" fill="none" stroke="#00d8ff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" opacity=".65" filter="url(#glow)"/>
+<path d="M78 291h98l22-22 18 35 31-95 34 159 32-94 16 17h105" fill="none" stroke="#e8ffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M78 291h98l22-22 18 35 31-95 34 159 32-94 16 17h105" fill="none" stroke="#4af7ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
