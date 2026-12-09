@@ -118,6 +118,25 @@ function change(selector,value,label){
  await tick();await tick();
  healthy('Ask Academy mock AI response');
  assert.ok(d.querySelector('#chatthread')?.textContent.includes('Cardiac output'),'Ask Academy answer rendered');
+ // Failed requests retain the question and provide a retry control.
+ const lastQuestion='Explain low SVR and how it affects MAP';
+ const field2=d.querySelector('#chatinput');field2.value=lastQuestion;
+ const oldInvoke=fakeClient.functions.invoke;
+ let failOnce=true;
+ fakeClient.functions.invoke=async(name,payload)=>{
+  if(name==='generate-lesson'&&payload?.body?.mode==='answer'&&failOnce){failOnce=false;return {data:null,error:{message:'Gemini is temporarily overloaded',context:{json:async()=>({error:'Gemini is temporarily overloaded'})}}}}
+  return oldInvoke(name,payload);
+ };
+ d.querySelector('#chatform').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+ await tick();await tick();
+ healthy('Transient AI error handling');
+ assert.ok(d.querySelector('#chatretry'),'Retry question control visible after Gemini error');
+ click('#chatretry','Retry failed ICU question');
+ await tick();await tick();
+ healthy('Successful AI retry');
+ assert.ok(d.querySelector('#chatthread')?.textContent.includes('Cardiac output'),'Retry answered original question');
+ fakeClient.functions.invoke=oldInvoke;
+
 
  click('[data-nbmode="lesson"]','Notebook lesson builder');
  const lessonPrompt=d.querySelector('#aiprompt');
