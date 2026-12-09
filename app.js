@@ -194,7 +194,7 @@ ${notebookMode==='chat'?`
   <div class="formrow"><label for="aimodule">Module</label><select class="field" id="aimodule">${MODULES.map(m=>`<option value="${m.id}" ${aiDraft?.module===m.id?'selected':''}>${esc(m.title)}</option>`).join('')}</select></div>
   <div class="material-upload panel" style="margin:12px 0">
     <b>📷 Turn a photo or document into a lesson</b><p class="tiny muted">Snap a photo of handwritten notes, or choose a PDF, Word file, or PowerPoint. Review transcription before building a lesson.</p>
-    <input type="file" id="studyfile" class="field" accept="image/jpeg,image/png,image/webp,application/pdf,.docx,.pptx,.txt" />
+    <div class="row"><label class="capture-label btn secondary sm" for="studycamera">📸 Take photo</label><input type="file" id="studycamera" accept="image/*" capture="environment" style="display:none"/><span class="muted tiny">Or select a file below</span></div><input type="file" id="studyfile" class="field" accept="image/jpeg,image/png,image/webp,application/pdf,.docx,.pptx,.txt" />
     <p class="tiny muted" id="sourcestatus" aria-live="polite">${esc(aiSourceStatus||'Remove patient-identifying information before uploading.')}</p>
     ${aiSourceText?'<div class="source-preview"><label for="sourcetext"><b>Extracted notes from '+esc(aiSourceName)+'</b> — edit anything misread</label><textarea id="sourcetext" class="field fieldarea" rows="9" maxlength="14000">'+esc(aiSourceText)+'</textarea><button class="btn secondary sm" type="button" id="clearsource">Remove source</button></div>':''}
    </div><div class="formrow"><label for="aiinclude">Specific topics to include (optional)</label><textarea class="field fieldarea" id="aiinclude" maxlength="1400" rows="3" placeholder="E.g., CVP waves, effects of PEEP, and cardiogenic shock examples…">${esc(lessonInclude)}</textarea></div><div class="notice">Every lesson builds from beginner foundations to advanced ICU reasoning.</div>
@@ -224,10 +224,10 @@ ${notebookMode==='chat'?`
 let studyTab='sim',simType='hemo',cardRevealed=false,cardPosition=0;
 const simValues={hr:80,sv:70,svr:950,cvp:6,peep:8,vt:420,compliance:45,resistance:8};
 const ROADMAP=[
- ['Orientation & safety','ICU environment, assessments, escalation and handoff','hemo'],
+ ['Orientation & safety','ICU environment, assessments, escalation and handoff','sicu'],
  ['Hemodynamic foundations','MAP, cardiac output, preload and afterload','hemo'],
  ['Shock phenotypes','Distributive, cardiogenic, obstructive and hypovolemic shock','shock'],
- ['Vasoactive medications','Adrenergic receptors and pressor/inotrope physiology','meds'],
+ ['Vasoactive medications','Adrenergic receptors and pressor/inotrope physiology','pharm'],
  ['Mechanical ventilation basics','Volumes, pressures, modes and alarm safety','vent'],
  ['Ventilator interpretation','Compliance, resistance, ABGs and waveforms','vent'],
  ['Cardiac rhythm recognition','Telemetry interpretation and unstable rhythms','cardiac'],
@@ -283,6 +283,15 @@ function roadmapView(){
  <div class="meter" style="margin:13px 0 18px"><div class="fill" style="width:${done.length/13*100}%"></div></div>
  <div class="roadmap-grid">${ROADMAP.map((week,i)=>`<div class="roadmap-week"><label><input type="checkbox" data-week="${i}" ${done.includes(i)?'checked':''}/><span><small>WEEK ${i+1}</small><b>${esc(week[0])}</b><em>${esc(week[1])}</em></span></label><button class="btn sm secondary" data-roadmodule="${week[2]}">Study →</button></div>`).join('')}</div></div>`;
 }
+function visualAtlasView(){
+ const items=[
+ ['Circulation & cardiac output','Body → right heart → lungs → left heart; flow and resistance relationships.','hemo'],
+ ['Ventilator pressures','Peak, plateau and PEEP in a schematic passive breath tracing.','vent'],
+ ['Four shock mechanisms','Hypovolemic, cardiogenic, obstructive and distributive shock in parallel.','shock']
+ ];
+ return `<div class="panel"><div class="meta"><div><h2>ICU visual atlas</h2><p class="muted tiny">Clear, labelled study schematics to support your generated lessons. These are original educational diagrams, not clinical images or calibrated waveforms.</p></div></div>
+ <div class="visual-atlas">${items.map(([title,description,id])=>`<section class="atlas-item"><h3>${esc(title)}</h3><p class="tiny muted">${esc(description)}</p>${diagram(id)}<button class="btn secondary sm" data-atlaslesson="${id}">Open related module →</button></section>`).join('')}</div></div>`;
+}
 function analyticsView(){
  const attempted=workspace.attempts.length,correct=workspace.attempts.filter(x=>x.correct).length;
  return `<div class="panel"><h2>Concept-level learning overview</h2><p class="muted tiny">Uses your real quiz attempts and completed modules. No artificial success scores.</p>
@@ -291,12 +300,12 @@ function analyticsView(){
  <p class="tiny muted">Topic-specific analytics become more detailed as you complete questions in different modules.</p></div>`;
 }
 function studyToolsView(){
- const tabs=[['sim','Interactive simulators'],['cards','Flashcards'],['roadmap','13-week roadmap'],['analytics','My analytics']];
+ const tabs=[['sim','Interactive simulators'],['visuals','Visual atlas'],['cards','Flashcards'],['roadmap','13-week roadmap'],['analytics','My analytics']];
  return `<div class="layout-full study-tools"><p class="muted">Practice physiology with adjustable inputs, revisit missed concepts, and prepare across your 13-week transition.</p>
  <div class="tool-tabs" role="tablist">${tabs.map(([id,label])=>`<button role="tab" aria-selected="${studyTab===id}" data-studytab="${id}" class="${studyTab===id?'active':''}">${label}</button>`).join('')}</div>
  ${studyTab==='sim'?`<div class="panel"><div class="meta"><div><h2>Interactive ICU physiology lab</h2><p class="tiny muted">Adjust controls to learn relationships, not to calculate real patient treatments.</p></div></div>
  <div class="filters"><button class="filter ${simType==='hemo'?'active':''}" data-simtype="hemo">Hemodynamics</button><button class="filter ${simType==='vent'?'active':''}" data-simtype="vent">Ventilator mechanics</button><button class="filter ${simType==='pressor'?'active':''}" data-simtype="pressor">Pressor reasoning</button></div>${simulatorContent()}
- <div class="notice" style="margin-top:15px">EDUCATIONAL SIMULATOR — simplified equations and assumptions; not for clinical decision-making, patient monitoring or ventilator adjustments.</div></div>`:studyTab==='cards'?flashcardsView():studyTab==='roadmap'?roadmapView():analyticsView()}
+ <div class="notice" style="margin-top:15px">EDUCATIONAL SIMULATOR — simplified equations and assumptions; not for clinical decision-making, patient monitoring or ventilator adjustments.</div></div>`:studyTab==='visuals'?visualAtlasView():studyTab==='cards'?flashcardsView():studyTab==='roadmap'?roadmapView():analyticsView()}
  </div>`;
 }
 function settingsView(){
@@ -331,6 +340,7 @@ function bindPage(){
  }));
  document.querySelectorAll('[data-week]').forEach(b=>b.addEventListener('change',()=>{const i=Number(b.dataset.week);workspace.roadmapDone=workspace.roadmapDone||[];workspace.roadmapDone=b.checked?[...new Set([...workspace.roadmapDone,i])]:workspace.roadmapDone.filter(x=>x!==i);mutate();render()}));
  document.querySelectorAll('[data-roadmodule]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.roadmodule;selectedModule=L(id)?id:'hemo';selectedLesson=-1;goto('lesson')}));
+ document.querySelectorAll('[data-atlaslesson]').forEach(b=>b.addEventListener('click',()=>{selectedModule=b.dataset.atlaslesson;selectedLesson=-1;goto('lesson')}));
 
  document.querySelectorAll('[data-notebook-mode]').forEach(b=>b.addEventListener('click',()=>{notebookMode=b.dataset.notebookMode;goto('notes')}));
  document.querySelectorAll('[data-daily]').forEach(b=>b.addEventListener('click',()=>{dailyMode=b.dataset.daily;render()}));
@@ -400,6 +410,7 @@ async function analyzeStudyFile(file){
  finally{aiSourceBusy=false}
 }
 if($('studyfile'))$('studyfile').addEventListener('change',e=>{const file=e.target.files?.[0];if(file)analyzeStudyFile(file)});
+if($('studycamera'))$('studycamera').addEventListener('change',e=>{const file=e.target.files?.[0];if(file)analyzeStudyFile(file)});
 if($('sourcetext'))$('sourcetext').addEventListener('input',e=>{aiSourceText=e.target.value});
 on('clearsource',()=>{aiSourceText='';aiSourceName='';aiSourceStatus='';render()});
 if($('aiform'))$('aiform').addEventListener('submit',async e=>{
