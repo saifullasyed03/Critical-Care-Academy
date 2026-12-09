@@ -1,5 +1,5 @@
 {
-  "version": "21",
+  "version": "22",
   "released": "2026-12-09",
-  "description": "Improve installed home-screen updates with safe static cache reset; keep study data"
+  "description": "Retry temporary Gemini 503 errors automatically and keep Ask Academy question available for retry"
 }
