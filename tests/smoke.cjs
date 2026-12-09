@@ -3,10 +3,11 @@ const assert=require('node:assert/strict');
 const src=fs.readFileSync('app.js','utf8');
 const content=fs.readFileSync('content.js','utf8');
 const pharmacology=fs.readFileSync('pharmacology.js','utf8');
+const audioReader=fs.readFileSync('audio-reader.js','utf8');
 const pharmaExtra=fs.readFileSync('pharmacology-extra.js','utf8');
 const sandbox=new Function('window','CONFIG',content+'\n'+pharmacology+'\n'+pharmaExtra+'\n'+src.replace(/\ninit\(\)(?:\.catch\([\s\S]*\))?;\s*$/,'')+`
  return {
-  DEFAULT,home,notesView,studyToolsView,pharmacologyView,flashcardsView,roadmapView,visualAtlasView,
+  DEFAULT,home,notesView,studyToolsView,pharmacologyView,flashcardsView,roadmapView,visualAtlasView,lessonAudioPanel,lessonNarrationParts,
   analyticsView,simulatorContent,simValues,flashDeck,bank,getAllLessons,MODULES,
   previewTab:(name)=>{studyTab=name;return studyToolsView()},
   previewSim:(name)=>{simType=name;return simulatorContent()}
@@ -19,6 +20,15 @@ assert.ok(a.home().includes('midnight-home'));
 assert.ok(a.notesView().includes('studyfile'),'Note import visible');
 assert.ok(a.notesView().includes('studycamera'),'Camera capture visible');
 assert.ok(a.home().includes('daily-card'));
+
+assert.ok(audioReader.includes('aiVoices'),'Natural voice selector exists');
+assert.ok(audioReader.includes('async function playAI'),'AI narration playback exists');
+assert.ok(src.includes("client.functions.invoke('narrate-lesson'"),'AI audio uses authenticated backend');
+const audioPanel=a.lessonAudioPanel(a.MODULES[0],a.MODULES[0].lessons[0]);
+assert.ok(audioPanel.includes('Audio reader unavailable')||audioPanel.includes('Natural audio lessons'));
+const narration=a.lessonNarrationParts(a.MODULES[0].lessons[0]);
+assert.ok(narration.length>=3,'Narration includes lesson sections');
+
 assert.ok(a.flashDeck().length>=100, 'Expanded deck contains at least 100 cards');
 assert.ok(a.previewTab('cards').includes('Adaptive flashcards'));
 assert.ok(a.previewTab('cards').includes('flashanswerform'),'Active recall answer box');
