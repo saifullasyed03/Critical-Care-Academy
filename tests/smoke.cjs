@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const src=fs.readFileSync('app.js','utf8');
 const content=fs.readFileSync('content.js','utf8');
-const sandbox=new Function('window','CONFIG',content+'\n'+src.replace(/\ninit\(\);\s*$/,'')+`
+const sandbox=new Function('window','CONFIG',content+'\n'+src.replace(/\ninit\(\)(?:\.catch\([\s\S]*\))?;\s*$/,'')+`
  return {
   DEFAULT,home,notesView,studyToolsView,flashcardsView,roadmapView,visualAtlasView,
   analyticsView,simulatorContent,simValues,flashDeck,bank,getAllLessons,MODULES,
@@ -25,8 +25,13 @@ assert.ok(a.previewTab('analytics').includes('Concept-level'));
 assert.ok(a.previewSim('hemo').includes('Cardiac output'));
 assert.ok(a.previewSim('vent').includes('Driving pressure'));
 assert.ok(a.previewSim('pressor').includes('Explore receptor-level effects'));
+for(const [type,phrase] of [
+ ['acidbase','Henderson'],['oxygen','Oxygen transport'],['fluid','Frank'],['renal','CRRT'],
+ ['shock','Mixed shock']
+])assert.ok(a.previewSim(type).includes(phrase),'Simulator '+type+' renders');
+
 const before=a.previewSim('hemo');
 a.simValues.sv=110;
 const after=a.previewSim('hemo');
 assert.notEqual(before,after,'Hemodynamic output responds to input');
-console.log('Academy smoke checks passed: dashboard, notebook, camera, quizzes, flashcards, visual atlas, roadmap, analytics, hemodynamics, ventilation, vasoactive modeling.');
+console.log('Academy smoke checks passed: dashboard, notebook, camera, quizzes, flashcards, visual atlas, roadmap, analytics, all eight simulators, including acid-base, oxygen, fluid, renal and shock.');
