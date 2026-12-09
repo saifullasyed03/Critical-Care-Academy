@@ -91,12 +91,25 @@ function goto(v){view=v;quizChoice=null;caseChoice=null;render();window.scrollTo
 function titleFor(v){return ({home:'Your dashboard',modules:'Learning modules',lesson:'Lesson',practice:'Adaptive practice',review:'Review center',cases:'Clinical simulations',notes:'My learning notebook',studytools:'Study tools',settings:'My profile'})[v]||'Critical Care Academy'}
 function shell(){
  const nav=[['home','⌂','Dashboard'],['modules','▤','Modules'],['practice','◎','Practice'],['cases','◈','Cases'],['review','↻','Review'],['notes','✎','Notebook'],['studytools','⚙','Study tools'],['settings','◯','Profile']];
- $('root').innerHTML=`<div class="app"><aside class="side"><div class="brand"><span class="brandmark brandmark-logo"><img src="./icon.svg?v=9" alt="" width="48" height="48" loading="eager"/></span><div><b>Critical Care</b><small>ACADEMY · CCIP 2027</small></div></div><nav>${nav.map(([id,ic,t])=>`<button class="navbtn ${view===id||view==='lesson'&&id==='modules'?'active':''}" data-view="${id}"><span>${ic}</span>${t}</button>`).join('')}</nav><div class="sidefoot"><div>${esc(user?.email||'')}</div><div class="tiny" id="sync">☁ Connected</div><button id="logout">Sign out</button></div></aside><main class="content"><header class="top"><div><div class="eyebrow">SICU / CVICU · CCIP 2027</div><h1>${esc(titleFor(view))}</h1></div><div class="topright"><button class="themequick" id="themequick" aria-label="Toggle light and dark appearance" title="Switch appearance">${resolvedIsDark()?'☀':'☾'}</button><button class="btn secondary sm" data-view="practice">Quick quiz ↗</button></div></header><div id="page"></div></main><nav class="mobilebar">${nav.filter(([id])=>['home','modules','practice','studytools','settings'].includes(id)).map(([id,ic,t])=>`<button class="${view===id||view==='lesson'&&id==='modules'?'active':''}" data-view="${id}"><b>${ic}</b>${id==='home'?'Home':id==='studytools'?'Tools':t}</button>`).join('')}</nav></div>`;
+ $('root').innerHTML=`<div class="app"><aside class="side"><div class="brand"><span class="brandmark brandmark-logo"><img src="./icon.svg?v=9" alt="" width="48" height="48" loading="eager"/></span><div><b>Critical Care</b><small>ACADEMY · CCIP 2027</small></div></div><nav>${nav.map(([id,ic,t])=>`<button class="navbtn ${view===id||view==='lesson'&&id==='modules'?'active':''}" data-view="${id}"><span>${ic}</span>${t}</button>`).join('')}</nav><div class="sidefoot"><div>${esc(user?.email||'')}</div><div class="tiny" id="sync">☁ Connected</div><button id="logout">Sign out</button></div></aside><main class="content"><header class="top"><div><div class="eyebrow">SICU / CVICU · CCIP 2027</div><h1>${esc(titleFor(view))}</h1></div><div class="topright"><button class="themequick" id="refreshquick" aria-label="Reload the Academy" title="Reload the latest Academy version">↻</button><button class="themequick" id="themequick" aria-label="Toggle light and dark appearance" title="Switch appearance">${resolvedIsDark()?'☀':'☾'}</button><button class="btn secondary sm" data-view="practice">Quick quiz ↗</button></div></header><div id="page"></div></main><nav class="mobilebar">${nav.filter(([id])=>['home','modules','practice','studytools','settings'].includes(id)).map(([id,ic,t])=>`<button class="${view===id||view==='lesson'&&id==='modules'?'active':''}" data-view="${id}"><b>${ic}</b>${id==='home'?'Home':id==='studytools'?'Tools':t}</button>`).join('')}</nav></div>`;
  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>goto(b.dataset.view)));
+ $('refreshquick').addEventListener('click',()=>location.reload());
  $('themequick').addEventListener('click',()=>{setAppearance(resolvedIsDark()?'light':'dark');render()});
  $('logout').addEventListener('click',async()=>{await save();await client.auth.signOut();user=null;workspace=DEFAULT();render()});
 }
-function render(){if(!user){renderAuth();return}shell();const page=$('page');page.innerHTML=({home:home,modules:modulesView,lesson:lessonView,practice:practiceView,review:reviewView,cases:casesView,notes:notesView,studytools:studyToolsView,settings:settingsView})[view]();bindPage()}
+function render(){
+ try{
+  if(!user){renderAuth();return}
+  shell();const page=$('page');
+  const screen=({home:home,modules:modulesView,lesson:lessonView,practice:practiceView,review:reviewView,cases:casesView,notes:notesView,studytools:studyToolsView,settings:settingsView})[view]||home;
+  page.innerHTML=screen();bindPage();
+ }catch(err){
+  console.error('Academy display error',err);
+  const root=$('root');
+  if(root)root.innerHTML='<main class="authwrap"><div class="authcard"><h1>Academy could not display this screen</h1><p>Nothing has been deleted. Refresh to reload the latest files.</p><p class="tiny muted">Error: '+esc(err?.message||'Unknown display error')+'</p><button class="btn" id="force-refresh">Reload Academy</button><p class="tiny muted">If the issue persists, send this error message for troubleshooting.</p></div></main>';
+  if($('force-refresh'))$('force-refresh').onclick=()=>location.reload();
+ }
+}
 function home(){
  const total=MODULES.reduce((sum,m)=>sum+getAllLessons(m).length,0);
  const completed=workspace.completed.length,attempted=workspace.attempts.length,correct=workspace.attempts.filter(x=>x.correct).length;
@@ -631,4 +644,9 @@ function renderAuth(){
   };
 }
 async function init(){if(!client){$('root').innerHTML='<div class="authwrap"><div class="authcard"><h2>Could not load the authentication library.</h2><p>Check your internet connection and refresh. The academy needs Supabase to sign in.</p></div></div>';return}const {data:{session},error}=await client.auth.getSession();if(error)console.error(error);user=session?.user||null;if(user){render();await load()}else renderAuth();client.auth.onAuthStateChange((_event,session)=>{if(_event==='PASSWORD_RECOVERY'){recovering=true;view='settings';render();notify('Open Settings to set a new password');return}const id=session?.user?.id;if(id&&id!==user?.id){user=session.user;workspace=DEFAULT();render();setTimeout(()=>load(),0)}else if(!id&&user){user=null;workspace=DEFAULT();render()}})}
-init();
+init().catch(err=>{
+ console.error('Academy startup failed',err);
+ const root=$('root');
+ if(root)root.innerHTML='<main class="authwrap"><div class="authcard"><h1>Unable to start the Academy</h1><p>Your progress has not been deleted. Try refreshing this page.</p><p class="tiny muted">'+esc(err?.message||'Unexpected startup error')+'</p><button class="btn" id="force-refresh">Try again</button></div></main>';
+ if($('force-refresh'))$('force-refresh').onclick=()=>location.reload();
+});
