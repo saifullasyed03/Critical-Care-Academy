@@ -91,3 +91,44 @@
  .ai-panel .btn { width:100%; }
  .ai-panel .generated-lesson { min-height:380px; }
 }
+
+
+/* Notebook V4 — adaptive tutor, concept illustrations and quiz previews */
+.academy-notebook { display:grid; gap:16px; }
+.notebook-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:6px; border-radius:15px; background:#e5f0f0; border:1px solid #d6e6e5; }
+.notebook-tabs button { border:0; border-radius:11px; min-height:44px; padding:10px 12px; font-size:14px; font-weight:750; color:#587a80; background:transparent; }
+.notebook-tabs button.active { color:#0b6162; background:white; box-shadow:0 2px 9px #143f401a; }
+.chat-panel { display:grid; gap:12px; }
+.chat-thread { display:flex; flex-direction:column; gap:13px; min-height:190px; max-height:520px; overflow-y:auto; padding:8px 2px 16px; }
+.chat-line { width:min(92%,640px); padding:12px 15px; border-radius:15px; }
+.chat-line.mine { align-self:flex-end; background:#def3ef; border-bottom-right-radius:4px; }
+.chat-line.theirs { align-self:flex-start; background:#f0f5f6; border:1px solid #e1eaeb; border-bottom-left-radius:4px; }
+.chat-speaker { display:block; font-size:10px; letter-spacing:.09em; font-weight:800; color:#347a79; margin-bottom:5px; }
+.chat-text { line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; }
+.chat-form { display:grid; gap:10px; }
+.chat-form label { font-weight:700; font-size:13px; }
+.chat-form textarea { min-height:88px; }
+.chat-form .row { gap:10px; }
+.learning-figure { border-radius:16px; background:linear-gradient(145deg,#edf9f6,#f7fbff); border:1px solid #cbe5e1; padding:18px; margin:18px 0; overflow:hidden; }
+.learning-figure h3 { margin:8px 0 15px; font-size:17px; }
+.learning-figure .diagram { margin:8px 0 15px; background:#fff; }
+.concept-flow { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+.concept-step { background:white; border:1px solid #d5e9e6; border-radius:13px; padding:11px; display:flex; flex-direction:column; gap:7px; min-width:0; }
+.concept-symbol { width:32px; height:32px; border-radius:9px; display:grid; place-items:center; background:#dff4f0; color:#0d7772; font-size:17px; }
+.concept-step small { display:block; color:#67908f; font-size:9px; letter-spacing:.08em; font-weight:800; }
+.concept-step strong { font-size:12px; line-height:1.4; overflow-wrap:anywhere; }
+.generated-question { padding:14px; border:1px solid var(--edge); border-radius:13px; background:#fbfdfd; margin:12px 0; }
+.generated-question>b { display:block; margin-bottom:8px; }
+.generated-question .tiny>div { padding:5px 9px; margin:3px 0; border-radius:7px; }
+.generated-question .right-choice { background:#dff5e9; color:#146247; font-weight:700; }
+.generated-lesson { white-space:pre-wrap; line-height:1.65; min-height:350px; }
+@media(max-width:700px) {
+  .academy-notebook { gap:12px; }
+  .notebook-tabs { gap:4px; padding:4px; }
+  .notebook-tabs button { font-size:12px; padding:9px 5px; }
+  .chat-line { width:96%; }
+  .chat-panel .row .btn { flex:1 1 auto; }
+  .concept-flow { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .learning-figure { padding:13px; }
+  .generated-lesson { min-height:320px; }
+}
