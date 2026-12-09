@@ -27,10 +27,17 @@ jobs:
         run: |
           node --check app.js
           node --check content.js
+          node --check lesson-companions.js
           node --check audio-reader.js
           node --check updates.js
           node --check pharmacology.js
           node --check pharmacology-extra.js
+      - name: Install browser test dependencies
+        run: npm install --no-save --no-package-lock jsdom@26.1.0
+      - name: Run regression suite before publishing
+        run: |
+          node tests/smoke.cjs
+          node tests/navigation.cjs
       - name: Verify release contents
         run: |
           test -f index.html
@@ -40,7 +47,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p _site
-          cp index.html app.js app.css content.js pharmacology.js pharmacology-extra.js audio-reader.js updates.js version.json sw.js config.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
+          cp index.html app.js app.css content.js lesson-companions.js pharmacology.js pharmacology-extra.js audio-reader.js updates.js version.json sw.js config.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
           touch _site/.nojekyll
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
