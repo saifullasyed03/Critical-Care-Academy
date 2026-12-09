@@ -12,7 +12,7 @@ const sandbox=new Function('window','CONFIG',content+'\n'+pharmacology+'\n'+phar
   previewTab:(name)=>{studyTab=name;return studyToolsView()},
   previewSim:(name)=>{simType=name;return simulatorContent()}
  };`);
-const a=sandbox({},{});
+const a=sandbox({addEventListener(){}},{});
 assert.equal(typeof a.home,'function');
 assert.equal(a.MODULES.length,12);
 assert.equal(a.DEFAULT().roadmapDone.length,0);
