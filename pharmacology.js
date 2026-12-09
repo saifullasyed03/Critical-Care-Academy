@@ -1,0 +1,163 @@
+/* Critical Care Academy pharmacology reference — educational overview, not prescribing guidance.
+   FDA-labeled indications vary by product/formulation; clinical/off-label entries are flagged for verification.
+   Source labels and professional guideline references listed per entry. */
+const PHARM_LIBRARY=[
+  {
+    "id": "norepinephrine",
+    "name": "Norepinephrine",
+    "group": "Vasopressor",
+    "mechanism": "Predominantly alpha-1 stimulation raises vascular resistance, with some beta-1 support.",
+    "approved": "Raises blood pressure in adults with severe acute hypotension.",
+    "practice": "First-line vasopressor for many adults with septic shock, according to the 2026 Surviving Sepsis Campaign; in cardiogenic shock may support perfusion pressure while the cause is addressed.",
+    "offlabel": "Specific shock subtypes and treatment contexts can extend beyond a product's broad hypotension label; confirm institutional indication.",
+    "effects": "MAP usually rises; SVR rises; HR may rise, remain unchanged, or fall via baroreflex; CO can vary.",
+    "adverse": "Arrhythmias, excessive vasoconstriction, peripheral or visceral ischemia, extravasation injury.",
+    "monitor": "Arterial pressure, rhythm, perfusion, extremities, access site and trends in organ function.",
+    "caution": "Raising MAP does not guarantee improved cardiac output.",
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4b054c27-ed64-40e2-8eba-b7f2ec780a82"
+  },
+  {
+    "id": "epinephrine",
+    "name": "Epinephrine",
+    "group": "Vasopressor / inopressor",
+    "mechanism": "Alpha-1, beta-1 and beta-2 agonism produces combined vasoconstrictive and cardiac effects.",
+    "approved": "Anaphylaxis and support of MAP in adult septic-shock-related hypotension, depending on formulation and route.",
+    "practice": "Considered when vasopressor requirements escalate despite norepinephrine and vasopressin; also key to resuscitation algorithms.",
+    "offlabel": "Some forms of intra-arrest or peri-arrest administration depend on resuscitation protocols and product formulation; check the exact label.",
+    "effects": "HR and contractility often rise; MAP may rise; SVR response varies with receptor balance.",
+    "adverse": "Tachyarrhythmia, myocardial ischemia, hyperglycemia, elevated lactate and reduced regional perfusion.",
+    "monitor": "Rhythm, pressure, lactate in context, glucose, ischemia and peripheral perfusion.",
+    "caution": "A rise in lactate after epinephrine is not automatically evidence of worsening tissue hypoxia.",
+    "url": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=577f987e-d3af-4f49-ab44-5db9cbf46601"
+  },
+  {
+    "id": "vasopressin",
+    "name": "Vasopressin",
+    "group": "Non-catecholamine vasopressor",
+    "mechanism": "V1 receptor stimulation increases vascular smooth muscle tone without direct beta-adrenergic agonism.",
+    "approved": "Increases pressure in adults with vasodilatory shock remaining hypotensive despite fluids and catecholamines.",
+    "practice": "Often an adjunct when norepinephrine alone does not maintain the target pressure in septic shock.",
+    "offlabel": "Some perioperative vasoplegia contexts may differ from a product label; practice is institution-specific.",
+    "effects": "SVR and MAP usually rise; little direct chronotropy; CO may be unchanged or fall with afterload.",
+    "adverse": "Digital and mesenteric ischemia, decreased cardiac output, hyponatremia and arrhythmia.",
+    "monitor": "MAP, perfusion, skin and digital changes, cardiac output when available, and sodium.",
+    "caution": "The physiology does not imply efficacy of unbounded dose escalation.",
+    "url": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=caf04d72-679e-daf9-e86f-4867f83b8ac5"
+  },
+  {
+    "id": "phenylephrine",
+    "name": "Phenylephrine",
+    "group": "Alpha-1 vasopressor",
+    "mechanism": "Selective alpha-1 vasoconstriction raises resistance and afterload.",
+    "approved": "Treats clinically important vasodilatory hypotension in anesthesia.",
+    "practice": "May be considered in selected vasodilatory circumstances; not a routine substitute for first-line septic-shock therapies.",
+    "offlabel": "ICU vasodilatory shock outside the anesthesia indication may be off-label for the injection product.",
+    "effects": "SVR/MAP rise; reflex slowing of HR can occur; CO may decrease.",
+    "adverse": "Reflex bradycardia, reduced forward flow, ischemia and worsening heart failure.",
+    "monitor": "Pressure, heart rate, perfusion and evidence of reduced cardiac output.",
+    "caution": "Pressure improvement can coexist with impaired forward flow.",
+    "url": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1b9f1d54-ea46-49c8-a33e-c94a61bc0460"
+  },
+  {
+    "id": "dopamine",
+    "name": "Dopamine",
+    "group": "Catecholamine inopressor",
+    "mechanism": "Dose-dependent dopaminergic, beta-1 and alpha-1 activity; no reliable renal-protective dose.",
+    "approved": "Improves hemodynamic status in patients in shock.",
+    "practice": "Generally less favored than norepinephrine for septic shock due to tachyarrhythmia concerns.",
+    "offlabel": "Use for selected bradycardic hypotension may depend on resuscitation algorithm and formulation.",
+    "effects": "HR often rises, CO may rise, SVR varies with exposure.",
+    "adverse": "Tachyarrhythmias, myocardial ischemia, extravasation and vasoconstriction.",
+    "monitor": "Continuous ECG, MAP, peripheral perfusion and IV site.",
+    "caution": "Do not interpret low-dose dopaminergic activity as renal protection.",
+    "url": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1f306ad2-3606-4525-5a8a-ce78f426c1a2"
+  },
+  {
+    "id": "dobutamine",
+    "name": "Dobutamine",
+    "group": "Inotrope / inodilator",
+    "mechanism": "Predominantly beta-1 stimulation raises contractility; beta-2 actions can lower SVR.",
+    "approved": "Short-term inotropic support for adults with cardiac decompensation from depressed contractility.",
+    "practice": "Selected low-output cardiac states; a possible adjunct in septic shock with cardiac dysfunction and persistent hypoperfusion despite adequate pressure and volume.",
+    "offlabel": "The septic-shock combination strategy is guideline-described but not identical to the wording of every product label.",
+    "effects": "CO usually rises; HR may rise; SVR and MAP can fall.",
+    "adverse": "Tachyarrhythmias, myocardial ischemia, hypotension and ectopy.",
+    "monitor": "CO/CI and perfusion where available, rhythm, MAP and ischemic symptoms.",
+    "caution": "Higher output can accompany lower MAP because SVR falls.",
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=dc537761-d5f4-488d-24ab-b2bcd2b17b7a"
+  },
+  {
+    "id": "milrinone",
+    "name": "Milrinone",
+    "group": "PDE-3 inodilator",
+    "mechanism": "PDE-3 inhibition increases cAMP, supporting inotropy and vasodilation independent of direct beta-receptor stimulation.",
+    "approved": "Short-term IV treatment for acute decompensated heart failure.",
+    "practice": "Selected ventricular dysfunction and some cardiogenic-shock settings requiring inotropic support; choice depends on blood pressure and renal function.",
+    "offlabel": "Some right-ventricular failure or pulmonary vascular use may be outside the specific product indication.",
+    "effects": "CO tends to rise; SVR and MAP can fall; HR effects vary.",
+    "adverse": "Hypotension, ventricular arrhythmias and accumulation with impaired renal clearance.",
+    "monitor": "Rhythm, MAP, kidney function, electrolytes and perfusion.",
+    "caution": "Hypotension can worsen from vasodilation even if contractility improves.",
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=07dddead-22ed-004c-e063-6294a90a76fc"
+  },
+  {
+    "id": "nicardipine",
+    "name": "Nicardipine",
+    "group": "Arterial vasodilator",
+    "mechanism": "Dihydropyridine calcium-channel blockade primarily relaxes arterial smooth muscle.",
+    "approved": "Short-term hypertension treatment when oral treatment is not feasible or desirable.",
+    "practice": "Commonly used for titratable BP control in neurocritical care and other monitored settings, within defined clinical targets.",
+    "offlabel": "The specific neurocritical indication or disease-target BP goal may not appear as such in the FDA label; follow condition-specific guidelines.",
+    "effects": "Afterload and MAP decline; reflex tachycardia may occur.",
+    "adverse": "Hypotension, headache, tachycardia and peripheral edema.",
+    "monitor": "Frequent BP, HR and organ perfusion; monitor neurologic status when applicable.",
+    "caution": "Rapid pressure reduction can harm perfusion in vulnerable beds.",
+    "url": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=372a4381-7302-4df7-81bb-a9521907f867"
+  },
+  {
+    "id": "amiodarone",
+    "name": "Amiodarone IV",
+    "group": "Antiarrhythmic",
+    "mechanism": "Predominantly class III antiarrhythmic actions prolong repolarization; also acts at sodium, calcium and adrenergic pathways.",
+    "approved": "Treatment initiation and prevention of frequently recurrent VF and hemodynamically unstable VT refractory to other therapy.",
+    "practice": "Frequently used for certain atrial or ventricular arrhythmias in monitored settings; rhythm choice is patient- and pathway-specific.",
+    "offlabel": "Many atrial fibrillation applications of the IV formulation are off-label relative to its ventricular-arrhythmia indication.",
+    "effects": "May slow rhythm; IV infusion can lower BP; effects differ from vasopressors.",
+    "adverse": "Hypotension, bradycardia, QT prolongation, conduction abnormalities and organ toxicities with longer exposure.",
+    "monitor": "ECG, BP, rhythm, liver and thyroid status as appropriate; review drug interactions.",
+    "caution": "A slow rhythm is not always hemodynamically stable; consider underlying perfusion.",
+    "url": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3a53668c-adda-44c2-a743-e79e467437e3"
+  },
+  {
+    "id": "propofol",
+    "name": "Propofol",
+    "group": "Sedative / anesthetic",
+    "mechanism": "Enhances GABA-A-mediated inhibitory neurotransmission, causing hypnosis and sedation.",
+    "approved": "General anesthesia, monitored anesthesia-care sedation and sedation of intubated, mechanically ventilated adults in ICU.",
+    "practice": "Used for deep or adjustable sedation in eligible mechanically ventilated adults.",
+    "offlabel": "Some neurologic or refractory seizure contexts can be off-label and require specialized supervision.",
+    "effects": "Can lower BP via vasodilation and myocardial effects; sedation may suppress respiratory drive.",
+    "adverse": "Hypotension, apnea, hypertriglyceridemia and rare propofol infusion syndrome.",
+    "monitor": "Airway/ventilation, sedation depth, hemodynamics, triglycerides when prolonged, and signs of infusion syndrome.",
+    "caution": "Provides no meaningful analgesia by itself.",
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=548d5192-2e5e-4c1b-8f17-940b6e791ae5"
+  },
+  {
+    "id": "dexmedetomidine",
+    "name": "Dexmedetomidine",
+    "group": "Alpha-2 agonist sedative",
+    "mechanism": "Central alpha-2 receptor agonism suppresses sympathetic outflow, supporting arousable sedation.",
+    "approved": "ICU sedation of initially intubated mechanically ventilated adults, and procedural sedation in non-intubated adults.",
+    "practice": "Often considered when light, arousable sedation is desirable and respiratory suppression should be minimized.",
+    "offlabel": "Non-intubated ICU agitation and use beyond labeled infusion duration vary by institution and can be off-label.",
+    "effects": "HR and BP commonly decrease; transient pressure increase can occur in certain settings.",
+    "adverse": "Bradycardia, hypotension, withdrawal with abrupt cessation after prolonged use.",
+    "monitor": "ECG, BP, sedation score and perfusion.",
+    "caution": "Relatively limited respiratory depression does not eliminate airway or hemodynamic risk.",
+    "url": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ebdfe2e8-30ca-4f18-935a-41bcbbce4937"
+  }
+];
+const PHARM_GUIDELINES={
+ sepsis:"https://sccm.org/clinical-resources/guidelines/guidelines/surviving-sepsis-campaign-international-guidelines-for-management-of-sepsis-and-septic-shock-2026",
+ cardiogenic:"https://www.jacc.org/doi/full/10.1016/j.jacc.2025.02.018"
+};
