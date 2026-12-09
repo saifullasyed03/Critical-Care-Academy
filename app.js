@@ -232,7 +232,7 @@ ${notebookMode==='chat'?`
  <textarea id="chatinput" class="field fieldarea" rows="3" maxlength="1200" minlength="5" required placeholder="Ask a question or a follow-up…"></textarea>
  <label class="evidence-option"><input type="checkbox" id="evidencecheck" ${chatResearch?"checked":""}/> Search current evidence and include source links (may use extra API quota)</label><div class="row"><button class="btn" id="chatask" ${chatBusy?'disabled':''} type="submit">Send question →</button><button class="btn secondary" id="chatclear" type="button" ${chatBusy?'disabled':''}>Clear conversation</button></div>
  </form>
- ${chatError?`<div class="error" role="alert">${esc(chatError)}</div>`:''}
+ ${chatError?`<div class="error" role="alert">${esc(chatError)}<div style="margin-top:9px"><button class="btn secondary sm" type="button" id="chatretry">Retry last question ↻</button></div></div>`:''}
  <p class="tiny muted">Answers are AI-generated educational explanations. Conversation history stays only in this app session, not in your saved Notebook.</p>
 </div>
 `: `
@@ -778,6 +778,15 @@ if($('chatform'))$('chatform').addEventListener('submit',async e=>{
   conversation.push({role:'assistant',text:data.answer,sources:Array.isArray(data.sources)?data.sources:[],grounded:!!data.grounded});
  }catch(err){chatError=err.message||'The question could not be answered.'}
  finally{chatBusy=false;render();$('chatthread')?.scrollIntoView?.({block:'end',behavior:'smooth'})}
+});
+on('chatretry',()=>{
+ const last=conversation.at(-1);
+ if(chatBusy||last?.role!=='user')return;
+ const question=last.text;
+ conversation.pop();
+ chatError='';render();
+ const field=$('chatinput'),form=$('chatform');
+ if(field&&form){field.value=question;form.requestSubmit?form.requestSubmit():form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))}
 });
 on('chatclear',()=>{conversation=[];chatError='';render()});
 
