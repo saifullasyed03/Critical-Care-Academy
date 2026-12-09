@@ -1,0 +1,53 @@
+name: Publish Critical Care Academy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out site
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax checks
+        run: |
+          node --check app.js
+          node --check content.js
+          node --check audio-reader.js
+          node --check updates.js
+          node --check pharmacology.js
+          node --check pharmacology-extra.js
+      - name: Verify release contents
+        run: |
+          test -f index.html
+          test -f version.json
+          test -f sw.js
+          node -e "const v=require('./version.json').version;const fs=require('fs');const h=fs.readFileSync('index.html','utf8');if(!h.includes('app.js?v='+v)||!h.includes('CCA_VERSION=\x27'+v+'\x27'))process.exit(1);console.log('Deploying Academy v'+v)"
+      - name: Prepare static site
+        run: |
+          mkdir -p _site
+          cp index.html app.js app.css content.js pharmacology.js pharmacology-extra.js audio-reader.js updates.js version.json sw.js config.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
+          touch _site/.nojekyll
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy public site
+        id: deployment
+        uses: actions/deploy-pages@v4
